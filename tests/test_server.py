@@ -192,18 +192,14 @@ def test_garmin_reads_through_the_server(home):
 
 
 # ---------- running it ----------
-def test_serve_only_listens_on_this_machine(home, monkeypatch):
-    assert server.is_loopback("127.0.0.1") and server.is_loopback("localhost") and server.is_loopback("::1")
-    assert not server.is_loopback("0.0.0.0") and not server.is_loopback("192.168.1.20") and not server.is_loopback("example.com")
-    with pytest.raises(config.ConfigError, match="no sign-in yet"):
-        server.serve(home, http=True, host="0.0.0.0")
-    assert cli.main(["--home", str(home), "serve", "--http", "--host", "0.0.0.0"]) == 2
-
+def test_serve_never_opens_a_network_port(home, monkeypatch, capsys):
     started = []
     monkeypatch.setattr(server.MCPServer, "run", lambda self, transport, **kw: started.append((transport, kw)))
     assert cli.main(["--home", str(home), "serve"]) == 0
-    assert cli.main(["--home", str(home), "serve", "--http", "--port", "8123"]) == 0
-    assert started == [("stdio", {}), ("streamable-http", {"host": "127.0.0.1", "port": 8123})]
+    assert started == [("stdio", {})]
+    with pytest.raises(SystemExit):  # the old network options are gone
+        cli.main(["--home", str(home), "serve", "--http"])
+    assert "unrecognized arguments" in capsys.readouterr().err
 
 
 def test_serve_fills_an_empty_data_folder_but_never_a_used_one(tmp_path, monkeypatch, capsys):

@@ -1,6 +1,6 @@
 """Zatopek as an MCP server.
 
-The athlete points the AI app they already use at this server, and that AI becomes the coach.
+The athlete's own AI app starts this server on their computer, and that AI becomes the coach.
 The server holds the training repo and the Garmin connection; it never calls a model itself, so
 it needs no model API key.
 
@@ -10,7 +10,6 @@ needs the first-time setup.
 """
 from __future__ import annotations
 
-import ipaddress
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Callable
@@ -138,24 +137,6 @@ def build(home: Path | str, *, run=None, connect=None, now: Callable[[], datetim
     return server
 
 
-def is_loopback(host: str) -> bool:
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def serve(home: Path | str, *, http: bool = False, host: str = "127.0.0.1", port: int = 8000) -> None:
-    """Run the server until it is stopped: over stdin/stdout, or over HTTP on this machine."""
-    if http and not is_loopback(host):
-        # Sign-in isn't built yet, and this server can read health data and change a Garmin calendar.
-        raise config.ConfigError(
-            f"Refusing to listen on {host}: the server has no sign-in yet, so it only accepts "
-            "connections from this machine (127.0.0.1).")
-    server = build(home)
-    if http:
-        server.run("streamable-http", host=host, port=port)
-    else:
-        server.run("stdio")
+def serve(home: Path | str) -> None:
+    """Run the server over stdin/stdout until the AI app that started it stops it."""
+    build(home).run("stdio")

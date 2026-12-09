@@ -15,7 +15,7 @@ from .config import SPORTS, Config, Marker
 from .plan import Row, parse_rows
 from .tarpan import Node, Repeat, Step, format_pace, parse
 
-TOKENS_ENV = "GARMINTOKENS"  # a token folder, or the token JSON itself (for servers)
+TOKENS_ENV = "GARMINTOKENS"  # a token folder, or the token JSON itself
 DEFAULT_TOKENS = "~/.garminconnect"
 TEMPLATES_KEY = "_templates"
 EASY_CODES = ("E", "JG")

@@ -18,8 +18,8 @@ Zatopek talks to Garmin in two ways. Both keep their credentials outside this re
 - Log in once: `zatopek login` (email, password, MFA code). Tokens are saved to
   `~/.garminconnect`. Your password is not stored.
 - Logging in from a VPN or a cloud server is often blocked. Log in from a home connection.
-- To use the tokens somewhere else (a server), set `GARMINTOKENS` to a token folder path, or to
-  the contents of `~/.garminconnect/garmin_tokens.json`. Treat that file like a password.
+- To keep the tokens in a different folder, set `GARMINTOKENS` to its path. Treat the files in
+  it like a password.
 
 ## If a push fails with a 401
 Turn off any VPN and retry. If it still fails, run `zatopek login` again.

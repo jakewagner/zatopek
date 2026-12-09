@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "zatopek"
 version = "0.1.0"
-description = "A running coach that lives in a git repo: plain-text plans, an AI coach on any model provider, workouts on your Garmin."
+description = "An AI running coach that keeps your plan in plain text and puts each workout on your Garmin watch."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

@@ -39,10 +39,7 @@ def _parser() -> argparse.ArgumentParser:
     s = sub.add_parser("chat", help="talk to the built-in coach (works with any model provider)")
     s.add_argument("-m", "--message", help="send one message, print the reply and exit")
 
-    s = sub.add_parser("serve", help="run as an MCP server, so the AI app you already use can be the coach")
-    s.add_argument("--http", action="store_true", help="serve over HTTP on this machine instead of stdin/stdout")
-    s.add_argument("--host", default="127.0.0.1")
-    s.add_argument("--port", type=int, default=8000)
+    sub.add_parser("serve", help="the MCP server your AI app starts; you rarely run it yourself")
 
     s = sub.add_parser("setup", help="guided first-time setup: training folder, Garmin, and your AI app")
     s.add_argument("--skip-garmin", action="store_true", help="don't ask for the Garmin key or login")
@@ -121,12 +118,12 @@ def _serve(args) -> None:
     if home:
         home = Path(home).expanduser()
         if not (home / config.CONFIG_NAME).is_file() and onboarding.is_empty(home):
-            # A fresh deployment: an empty data folder gets the starter files, and the
-            # coach runs the first-time setup when the athlete first says hello.
+            # Pointed at an empty folder: it gets the starter files, and the coach runs
+            # the first-time setup when the athlete first says hello.
             made, _ = onboarding.create(home, out=lambda line: None)
             print(f"Created a new training repo in {home} ({made} files).", file=sys.stderr)
     cfg = config.load(home)
-    server.serve(cfg.root, http=args.http, host=args.host, port=args.port)
+    server.serve(cfg.root)
 
 
 def _chat(args, cfg) -> None:
