@@ -48,8 +48,8 @@ irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFi
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Then open a new chat in your AI app and say hello. [What you need](#what-you-need) and
-[what the installer does](#what-the-installer-does) are further down.
+Then open a new chat in your AI app and say hello. [What you need](#what-you-need) is further
+down.
 
 ## A week with your coach
 
@@ -112,26 +112,6 @@ its tools. That is why the app has to be installed on your machine. A browser ta
 chatgpt.com or gemini.google.com can't start a program there, so the web versions don't work on
 their own today. Your phone still can reach your coach, through remote control: see
 [On your phone](#on-your-phone).
-
-## What the installer does
-
-It installs Zatopek into its own folder, then walks you through four steps. Skip any of them
-and come back later with `zatopek setup`.
-
-1. **Training folder.** Creates it with the starter files (default `~/zatopek-training`).
-2. **Garmin data.** Asks for a Personal API key, which can only read your own data, and saves
-   it on your computer.
-3. **Workouts to your watch.** Logs in to Garmin once so plans can be sent. Your password isn't
-   stored.
-4. **Your AI app.** Finds Claude Code, Codex or Antigravity and connects them for you. For any
-   other app, `zatopek connect` prints the exact steps with your own paths filled in.
-
-With the agent install, your agent follows [`install.md`](install.md) and does steps 1 and 4.
-It is told never to ask for or handle your Garmin login and key, so you finish steps 2 and 3
-yourself by running `zatopek setup`.
-
-Run the installer again any time to update. It never overwrites your training folder or a
-saved key.
 
 ## Your first chat
 
@@ -245,6 +225,9 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 | `zatopek serve` | The server your AI app starts. You don't run it yourself |
 
 </details>
+
+To update Zatopek, run the installer again. It never overwrites your training folder or a
+saved key.
 
 To remove Zatopek, delete its folder and take "zatopek" out of your AI app's server list. The
 folder is `~/.zatopek` on macOS and Linux (plus the link at `~/.local/bin/zatopek`), and
