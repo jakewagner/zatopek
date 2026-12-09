@@ -14,8 +14,8 @@
 #                    (default: this folder if it is a Zatopek checkout, else the latest from GitHub)
 #   ZATOPEK_NO_SETUP set to 1 to install only and skip the guided setup
 #
-# To remove Zatopek: delete ~/.zatopek and ~/.local/bin/zatopek, and remove "zatopek" from your
-# AI app's server list. Your training folder is yours and is left alone.
+# Later: `zatopek update` gets the newest version, and `zatopek uninstall` removes everything
+# this script added. Your training folder is yours and is left alone.
 
 set -euo pipefail
 

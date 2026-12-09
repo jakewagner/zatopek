@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "zatopek"
-version = "0.1.0"
+dynamic = ["version"]
 description = "An AI running coach that keeps your plan in plain text and puts each workout on your Garmin watch."
 readme = "README.md"
 license = "MIT"
@@ -25,6 +25,9 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 zatopek = "zatopek.cli:main"
+
+[tool.hatch.version]
+path = "src/zatopek/__init__.py"  # the one place the version number lives
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/zatopek"]

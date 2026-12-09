@@ -50,6 +50,14 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
           ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/alone/prefix" bash install.sh
           "$RUNNER_TEMP/alone/prefix/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
+      - name: Update, then uninstall
+        run: |
+          ZATOPEK_SOURCE="$GITHUB_WORKSPACE" ~/.local/bin/zatopek update
+          ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
+          ~/.local/bin/zatopek uninstall --yes
+          test ! -e ~/.zatopek
+          test ! -L ~/.local/bin/zatopek
+          test -f "$HOME/training/zatopek.toml"
 
   install-windows:
     name: install.ps1 (${{ matrix.shell }})
@@ -110,3 +118,20 @@ jobs:
           ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Select-String -Path (Join-Path $training 'AGENTS.md') -Pattern '# my notes' -Quiet)) { throw 'training folder was changed' }
+      - name: Update, then uninstall
+        run: |
+          $folder = Join-Path $env:LOCALAPPDATA 'zatopek'
+          $zatopek = Join-Path $folder 'bin\zatopek.cmd'
+          $training = Join-Path $env:USERPROFILE 'training'
+          $env:ZATOPEK_SOURCE = $env:GITHUB_WORKSPACE
+          & $zatopek update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $folder 'venv\Scripts\python.exe') tests\smoke_installed.py (Join-Path $folder 'venv\Scripts\zatopek.exe') $training
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $zatopek uninstall --yes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Start-Sleep -Seconds 15
+          if (Test-Path $folder) { throw "$folder is still there" }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -and ($userPath.Split(';') -contains (Join-Path $folder 'bin'))) { throw 'still on the user PATH' }
+          if (-not (Test-Path (Join-Path $training 'zatopek.toml'))) { throw 'training folder was removed' }

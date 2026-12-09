@@ -86,6 +86,17 @@ def register(client: str, home: Path, run=subprocess.run, command: str | None = 
     return True, f"Connected {label}."
 
 
+def unregister(client: str, run=subprocess.run, tool_path: str | None = None) -> bool:
+    """Take Zatopek out of an AI app's list of servers. False when it wasn't there or the app refused."""
+    tool, _ = APPS[client]
+    scope = ["--scope", "user"] if client == "claude" else []
+    try:
+        done = run([tool_path or tool, "mcp", "remove", NAME, *scope], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
 def _json_entry(command: list[str]) -> str:
     entry = {"mcpServers": {NAME: {"command": command[0], "args": command[1:]}}}
     return json.dumps(entry, indent=2)

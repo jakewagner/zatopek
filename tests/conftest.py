@@ -30,6 +30,12 @@ after_run = true
 """
 
 
+@pytest.fixture(autouse=True)
+def no_update_check(monkeypatch):
+    """Servers started by the tests never look up the newest version on GitHub."""
+    monkeypatch.setenv("ZATOPEK_NO_UPDATE_CHECK", "1")
+
+
 @pytest.fixture
 def user_home(tmp_path, monkeypatch):
     """A pretend home folder, so nothing real is read or written."""

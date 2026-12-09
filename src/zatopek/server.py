@@ -48,7 +48,7 @@ PathArg = Annotated[str, Field(description="Path inside the training repo, e.g. 
 
 
 def build(home: Path | str, *, run=None, connect=None, now: Callable[[], datetime] | None = None,
-          env=None) -> MCPServer:
+          env=None, update_notice: Callable[[], str | None] | None = None) -> MCPServer:
     """An MCP server for the training repo at ``home``. The keyword arguments are for tests."""
     cfg = config.load(home)
     root = cfg.root
@@ -67,7 +67,12 @@ def build(home: Path | str, *, run=None, connect=None, now: Callable[[], datetim
         """Call this first in every conversation. Returns your coaching instructions, the athlete's
         profile, the current date and time in their timezone, whether Garmin is connected, and the
         first-time setup steps if the athlete is new."""
-        return onboarding.briefing(config.load(root), now() if now else None, env)
+        text = onboarding.briefing(config.load(root), now() if now else None, env)
+        try:
+            note = update_notice() if update_notice else None
+        except Exception:  # a failed look-up must never get in the way of a session
+            note = None
+        return text + (f"\n\n{note}" if note else "")
 
     @server.tool(title="List files", description=_DESCRIPTIONS["list_files"], annotations=_READ, structured_output=False)
     def list_files(path: Annotated[str, Field(description="Folder to list. Use . for the top level.")] = ".") -> str:
@@ -138,4 +143,6 @@ def build(home: Path | str, *, run=None, connect=None, now: Callable[[], datetim
 
 def serve(home: Path | str) -> None:
     """Run the server over stdin/stdout until the AI app that started it stops it."""
-    build(home).run("stdio")
+    from . import maintain
+
+    build(home, update_notice=maintain.notice).run("stdio")

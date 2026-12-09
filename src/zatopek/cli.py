@@ -43,6 +43,12 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("-y", "--yes", action="store_true",
                    help="ask nothing: use the defaults and leave the Garmin steps for later (for scripts and AI agents)")
 
+    sub.add_parser("update", help="install the newest version from GitHub")
+
+    s = sub.add_parser("uninstall", help="remove Zatopek from this computer (your training folder is kept)")
+    s.add_argument("-y", "--yes", action="store_true", help="don't ask before removing")
+    s.add_argument("--forget-garmin", action="store_true", help="also delete the saved Garmin key and login")
+
     s = sub.add_parser("connect", help="show how to connect Claude, ChatGPT, Gemini or another AI app")
     s.add_argument("app", nargs="?", choices=["claude", "chatgpt", "gemini", "other"], help="default: all of them")
 
@@ -81,6 +87,12 @@ def _run(args) -> int | None:
 
         Wizard(unattended=args.yes).run_all(args.home, skip_garmin=args.skip_garmin, skip_connect=args.skip_connect)
         return None
+    if args.command in ("update", "uninstall"):
+        from . import maintain
+
+        if args.command == "update":
+            return maintain.update()
+        return maintain.uninstall(yes=args.yes, forget_garmin=args.forget_garmin)
     cfg = config.load(args.home)
     if args.command == "connect":
         from . import connect

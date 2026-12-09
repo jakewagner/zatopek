@@ -216,6 +216,8 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 | `zatopek setup` | Guided setup: training folder, Garmin, and your AI app. Safe to run again. `--yes` asks nothing |
 | `zatopek connect [app]` | Show how to connect Claude, ChatGPT, Gemini or another AI app |
 | `zatopek login` | Log in to Garmin once |
+| `zatopek update` | Install the newest version |
+| `zatopek uninstall` | Remove Zatopek from this computer. Your training folder is kept |
 | `zatopek check <plans>` | Read plans and print every step with its target |
 | `zatopek push <plans>` | Dry run. Add `--push` to send to Garmin and schedule |
 | `zatopek calendar <plans>` | Dry run. Add `--push` to sync to a CalDAV calendar (needs the `calendar` extra) |
@@ -226,13 +228,12 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 
 </details>
 
-To update Zatopek, run the installer again. It never overwrites your training folder or a
-saved key.
+To update, run `zatopek update`. Nothing updates by itself: when a newer version is out, your
+coach tells you once, and you decide when to run it.
 
-To remove Zatopek, delete its folder and take "zatopek" out of your AI app's server list. The
-folder is `~/.zatopek` on macOS and Linux (plus the link at `~/.local/bin/zatopek`), and
-`%LOCALAPPDATA%\zatopek` on Windows (plus its `bin` entry in your user PATH). Your training
-folder is yours and is left alone.
+To remove Zatopek, run `zatopek uninstall`. It takes Zatopek out of your AI apps and deletes the
+program. Your training folder is yours and is left alone, and so are your saved Garmin key and
+login unless you add `--forget-garmin`.
 
 ## The name
 

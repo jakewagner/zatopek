@@ -14,8 +14,8 @@
 #                    (default: this folder if it is a Zatopek checkout, else the latest from GitHub)
 #   ZATOPEK_NO_SETUP set to 1 to install only and skip the guided setup
 #
-# To remove Zatopek: delete %LOCALAPPDATA%\zatopek, take its "bin" folder out of your user PATH,
-# and remove "zatopek" from your AI app's server list. Your training folder is left alone.
+# Later: `zatopek update` gets the newest version, and `zatopek uninstall` removes everything
+# this script added. Your training folder is left alone.
 #
 # Works in Windows PowerShell 5.1 (the one that comes with Windows) and in PowerShell 7.
 
