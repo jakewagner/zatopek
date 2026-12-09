@@ -46,6 +46,12 @@ jobs:
         run: ~/.local/bin/zatopek --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
       - name: Talk to the installed server
         run: ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
+      - name: The README's way, with only the script downloaded
+        run: |
+          mkdir "$RUNNER_TEMP/alone" && cd "$RUNNER_TEMP/alone"
+          curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+          ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/alone/prefix" bash install.sh
+          "$RUNNER_TEMP/alone/prefix/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
 
   install-windows:
     name: install.ps1 (${{ matrix.shell }})
@@ -90,6 +96,19 @@ jobs:
         run: |
           $venv = Join-Path $env:LOCALAPPDATA 'zatopek\venv\Scripts'
           & (Join-Path $venv 'python.exe') tests\smoke_installed.py (Join-Path $venv 'zatopek.exe') (Join-Path $env:USERPROFILE 'training')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: The README's way, with only the script downloaded
+        run: |
+          $alone = Join-Path $env:RUNNER_TEMP 'alone'
+          New-Item -ItemType Directory -Path $alone | Out-Null
+          Set-Location $alone
+          irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+          $env:ZATOPEK_NO_SETUP = '1'
+          $env:ZATOPEK_PREFIX = Join-Path $alone 'prefix'
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $training = Join-Path $env:USERPROFILE 'training'
+          & (Join-Path $alone 'prefix\venv\Scripts\zatopek.exe') --home $training check (Join-Path $training 'plans\EXAMPLE_week.md')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Running the installer again keeps the training folder
         run: |
