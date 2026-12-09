@@ -4,7 +4,7 @@ The athlete's own AI app starts this server on their computer, and that AI becom
 The server holds the training repo and the Garmin connection; it never calls a model itself, so
 it needs no model API key.
 
-The tools are the same short list the built-in coach gets (see ``coach/tools.py``), plus
+The tools are a short, fixed list (see ``tools.py``), plus
 ``start_session``, which hands the AI its instructions and tells it when the athlete still
 needs the first-time setup.
 """
@@ -20,8 +20,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import __version__, config, onboarding
-from .coach.models import ToolCall
-from .coach.tools import GARMIN_COMMANDS, SPECS, Toolbox
+from .tools import GARMIN_COMMANDS, SPECS, ToolCall, Toolbox
 
 INSTRUCTIONS = """\
 This server is one athlete's running coach workspace (Zatopek): their training plans and logs as \

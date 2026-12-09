@@ -156,8 +156,39 @@ def test_an_app_that_refuses_falls_back_to_manual_steps(tmp_path):
     assert connect.detect(lambda tool: "/bin/" + tool) == {"claude": "/bin/claude", "chatgpt": "/bin/codex", "gemini": "/bin/agy"}
 
 
+def test_yes_asks_nothing_and_leaves_garmin_to_the_athlete(tmp_path, user_home, monkeypatch):
+    monkeypatch.setattr("zatopek.wizard.DEFAULT_HOME", str(tmp_path / "default-training"))
+    script = Script(answers=["should never be read"], secrets=["nor this"], tools={"git", "claude", "agy"})
+    wizard = Wizard(ask=script.ask, secret=script.secret, out=script.printed.append, env={}, which=script.which,
+                    run=script.run, login=script.login, unattended=True)
+    folder = wizard.run_all(None)
+
+    assert script.asked == [] and script.logins == 0  # no question, no Garmin login
+    assert folder == (tmp_path / "default-training").resolve() and (folder / "zatopek.toml").is_file()
+    assert not (user_home / ".config").exists()
+    added = [call[0] for call in script.ran if call[1:3] == ["mcp", "add"]]
+    assert added == ["claude", "agy"]  # every app found is connected
+    assert "never paste them into a chat" in script.text and "run `zatopek setup` yourself" in script.text
+
+
+def test_a_refused_default_folder_stops_instead_of_asking_forever(tmp_path, user_home, monkeypatch):
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    (photos / "holiday.jpg").write_text("x")
+    monkeypatch.setattr("zatopek.wizard.DEFAULT_HOME", str(photos))
+    for unattended in (True, False):  # --yes, and nobody at the keyboard
+        script = Script()
+        wizard = Wizard(ask=script.ask, secret=script.secret, out=script.printed.append, env={}, which=script.which,
+                        run=script.run, login=script.login, unattended=unattended)
+        with pytest.raises(config.ConfigError, match="zatopek --home <folder> setup"):
+            wizard.run_all(None, skip_garmin=True, skip_connect=True)
+    assert sorted(p.name for p in photos.iterdir()) == ["holiday.jpg"]
+
+
 def test_setup_command_line(tmp_path, user_home, monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda prompt="": (_ for _ in ()).throw(EOFError()))
     assert cli.main(["--home", str(tmp_path / "t"), "setup", "--skip-garmin", "--skip-connect"]) == 0
     out = capsys.readouterr().out
     assert (tmp_path / "t/zatopek.toml").is_file() and "All set." in out and "== Claude ==" in out
+    assert cli.main(["--home", str(tmp_path / "t2"), "setup", "--yes", "--skip-connect"]) == 0
+    assert (tmp_path / "t2/zatopek.toml").is_file() and "Left for you" in capsys.readouterr().out

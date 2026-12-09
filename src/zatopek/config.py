@@ -52,7 +52,6 @@ class Config:
     estimates: dict[str, int] = field(default_factory=dict)
     markers: dict[str, Marker] = field(default_factory=dict)
     calendar: CalendarConfig = field(default_factory=CalendarConfig)
-    coach: dict[str, str] = field(default_factory=dict)  # provider, model, base_url, effort
 
     @property
     def state_path(self) -> Path:
@@ -118,25 +117,7 @@ def _build(root: Path, data: dict) -> Config:
         raise ConfigError("custom_pace_tolerance must be a whole number of seconds")
 
     return Config(root=root, timezone=tz, hr=hr, pace=pace, custom_pace_tolerance=tolerance,
-                  estimates=estimates, markers=markers, calendar=_calendar(data.get("calendar", {})),
-                  coach=_coach(data.get("coach", {})))
-
-
-COACH_KEYS = ("provider", "model", "base_url", "effort")
-
-
-def _coach(spec) -> dict[str, str]:
-    if not isinstance(spec, dict):
-        raise ConfigError("[coach] must be a table")
-    for key, value in spec.items():
-        if "key" in key.lower() or "token" in key.lower() or "secret" in key.lower():
-            raise ConfigError(f"[coach] {key}: API keys never go in this file. Set ZATOPEK_API_KEY "
-                              "or ANTHROPIC_API_KEY in the environment instead.")
-        if key not in COACH_KEYS:
-            raise ConfigError(f"[coach] unknown setting {key!r}; known settings: {', '.join(COACH_KEYS)}")
-        if not isinstance(value, str):
-            raise ConfigError(f"[coach] {key} must be text in quotes")
-    return dict(spec)
+                  estimates=estimates, markers=markers, calendar=_calendar(data.get("calendar", {})))
 
 
 def _code(code: str, where: str) -> str:

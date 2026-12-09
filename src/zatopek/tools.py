@@ -1,4 +1,4 @@
-"""What the built-in coach is allowed to do.
+"""What the coach is allowed to do.
 
 The coach gets a short list of actions and nothing else: no shell, no network of its own, and
 no file access outside the training repo. Anything that changes the athlete's Garmin account
@@ -10,12 +10,12 @@ import re
 import subprocess
 from datetime import date
 from pathlib import Path
+from dataclasses import dataclass
 from typing import Callable
 
-from .. import config, connect, garmin
-from ..plan import PlanError, parse_rows, read_plan
-from ..tarpan import TarpanError
-from .models import ToolCall, ToolSpec
+from . import config, connect, garmin
+from .plan import PlanError, parse_rows, read_plan
+from .tarpan import TarpanError
 
 MAX_RESULT = 40_000  # characters of tool output handed back to the model
 WRITABLE = (".md",)  # plus zatopek.toml, which is validated on every write
@@ -34,6 +34,21 @@ _BLOCKED_ARG = re.compile(r"^--?(api-key|bearer|output|o$|out)", re.I)
 
 class ToolError(Exception):
     """A tool refused or failed. The message goes back to the model so it can correct itself."""
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    parameters: dict  # JSON Schema for the arguments
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    arguments: dict | None  # None when the arguments were not valid JSON
+    error: str = ""
 
 
 def _schema(properties: dict, required: list[str]) -> dict:

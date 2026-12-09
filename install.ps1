@@ -5,6 +5,8 @@
 # never overwritten.
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1 [options passed on to `zatopek setup`]
+#   powershell -ExecutionPolicy Bypass -File install.ps1 --yes
+#       ask nothing: for scripts and AI agents. Garmin is left for you to connect.
 #
 # Settings (environment variables):
 #   ZATOPEK_PREFIX   where to install             (default: %LOCALAPPDATA%\zatopek)
@@ -128,7 +130,12 @@ Install it, then run this again:
     Write-Host "  installed $(& $zatopek --version)"
 
     $interactive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
-    if ($env:ZATOPEK_NO_SETUP -eq '1') {
+    $unattended = ($SetupArguments -contains '--yes') -or ($SetupArguments -contains '-y')
+    if ($unattended) {
+        Write-Host ''
+        & $zatopek setup @SetupArguments
+        exit $LASTEXITCODE
+    } elseif ($env:ZATOPEK_NO_SETUP -eq '1') {
         Write-Host "Installed. Run this when you're ready:  zatopek setup"
     } elseif (-not $interactive) {
         Write-Host 'No keyboard to ask questions on, so setup was skipped. Run:  zatopek setup'

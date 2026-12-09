@@ -38,10 +38,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Install
-        run: ZATOPEK_NO_SETUP=1 bash install.sh
-      - name: Guided setup with nobody at the keyboard
-        run: ~/.local/bin/zatopek --home "$HOME/training" setup --skip-garmin --skip-connect < /dev/null
+      - name: Install the way an AI agent would, with no questions
+        run: ZATOPEK_HOME="$HOME/training" bash install.sh --yes
       - name: Check the example plan
         run: ~/.local/bin/zatopek --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
       - name: Talk to the installed server
@@ -68,10 +66,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Install
+      - name: Install the way an AI agent would, with no questions
         run: |
-          $env:ZATOPEK_NO_SETUP = '1'
-          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
+          $env:ZATOPEK_HOME = Join-Path $env:USERPROFILE 'training'
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1 --yes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: The zatopek command is on the user's PATH
         run: |
@@ -79,12 +77,6 @@ jobs:
           $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
           if ($userPath.Split(';') -notcontains $bin) { throw "$bin is not on the user PATH" }
           & (Join-Path $bin 'zatopek.cmd') --version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Guided setup with nobody at the keyboard
-        run: |
-          $zatopek = Join-Path $env:LOCALAPPDATA 'zatopek\bin\zatopek.cmd'
-          $training = Join-Path $env:USERPROFILE 'training'
-          '' | & $zatopek --home $training setup --skip-garmin --skip-connect
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check the example plan
         run: |

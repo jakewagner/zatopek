@@ -19,6 +19,33 @@ watch with pace and heart rate alerts. You talk to it the way you'd talk to a co
 It runs on your own computer. No account, no subscription, nothing to host. Your plan lives in
 a folder of plain text files that you own.
 
+## Hand it to your agent
+
+If you use a coding agent such as Claude Code, Codex or Antigravity, point it at this repo or
+paste this:
+
+```text
+Install Zatopek (https://github.com/jakewagner/zatopek) on this computer. It is a running coach
+that runs as a local MCP server for my AI app.
+
+1. Download the install script, read it, then run it with --yes so it asks nothing.
+   It needs Python 3.12 or newer.
+     macOS / Linux:
+       curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+       bash install.sh --yes
+     Windows (PowerShell):
+       irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+       powershell -ExecutionPolicy Bypass -File install.ps1 --yes
+   It installs into its own folder, creates my training folder (~/zatopek-training) and
+   registers Zatopek with Claude Code, Codex and Antigravity if they are installed.
+2. If my AI app is not one of those, follow the steps the script prints for it.
+3. Never ask me for my Garmin password or API key, and do not read or handle them. Tell me to
+   run `zatopek setup` in my own terminal to connect Garmin.
+4. Tell me to start a new chat in my AI app and say hello to my coach.
+```
+
+To install it yourself, use the [two-line install](#install-in-two-lines) below.
+
 ## A week with your coach
 
 A typical exchange:
@@ -124,11 +151,6 @@ its tools. The desktop and terminal versions of all three big AI apps support th
   [ChatGPT](https://learn.chatgpt.com/codex/remote-connections),
   [Antigravity](https://antigravity.google/docs/remote-control/).
 
-### Without an AI app
-
-The [built-in chat](docs/built-in-chat.md) runs in your terminal with any model provider,
-including models running on your own machine.
-
 ## Under the hood
 
 ```
@@ -202,7 +224,7 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 
 | Command | What it does |
 |---|---|
-| `zatopek setup` | Guided setup: training folder, Garmin, and your AI app. Safe to run again |
+| `zatopek setup` | Guided setup: training folder, Garmin, and your AI app. Safe to run again. `--yes` asks nothing |
 | `zatopek connect [app]` | Show how to connect Claude, ChatGPT, Gemini or another AI app |
 | `zatopek login` | Log in to Garmin once |
 | `zatopek check <plans>` | Read plans and print every step with its target |
@@ -210,7 +232,6 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 | `zatopek calendar <plans>` | Dry run. Add `--push` to sync to a CalDAV calendar (needs the `calendar` extra) |
 | `zatopek scheduled list\|clear` | Show or clear scheduled workouts on the Garmin calendar |
 | `zatopek workouts list\|backup\|delete` | Manage the Garmin workout library |
-| `zatopek chat` | The [built-in chat](docs/built-in-chat.md) |
 | `zatopek init [dir]` | Create a training folder from the starter files, without the rest of setup |
 | `zatopek serve` | The server your AI app starts. You don't run it yourself |
 

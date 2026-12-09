@@ -20,18 +20,23 @@ KEY_PAGE = "https://connect.garmin.com/app/settings/personalApiToken"
 
 class Wizard:
     def __init__(self, *, ask=input, secret=getpass.getpass, out=print, env=None, which=shutil.which,
-                 run=subprocess.run, login=garmin.login):
+                 run=subprocess.run, login=garmin.login, unattended=False):
         self.ask_fn, self.secret_fn, self.out = ask, secret, out
+        # unattended: nothing is asked and every default is taken (`zatopek setup --yes`).
+        # nobody: a question was asked and there was no keyboard to answer it.
+        self.unattended, self.nobody = unattended, False
         self.env = os.environ if env is None else env
         self.which, self.run, self.login = which, run, login
 
     # ----- asking -----
     def ask(self, question: str, default: str = "") -> str:
+        if self.unattended:
+            return default
         hint = f" [{default}]" if default else ""
         try:
             answer = self.ask_fn(f"{question}{hint}: ").strip()
         except EOFError:  # nobody is at the keyboard: take the default
-            answer = ""
+            answer, self.nobody = "", True
         return answer or default
 
     def yes(self, question: str, default: bool = True) -> bool:
@@ -58,8 +63,9 @@ class Wizard:
                 self._git_init(home)
                 return home
             self.out(f"{home} already has other files in it. Pick an empty folder or a new name.")
-            if chosen:  # it was given on the command line, so asking again won't change it
-                raise config.ConfigError(f"{home} is not empty and is not a training folder")
+            if chosen or self.unattended or self.nobody:  # asking again won't change the answer
+                raise config.ConfigError(f"{home} is not empty and is not a training folder. "
+                                         "Choose another with: zatopek --home <folder> setup")
             chosen = None
 
     def _git_init(self, home: Path) -> None:
@@ -71,6 +77,9 @@ class Wizard:
 
     def garmin_key(self, skip: bool) -> None:
         self.heading(2, "Reading your Garmin data")
+        if self.unattended:
+            self.out("Left for you: this needs a key that only you should type.")
+            return
         if skip:
             self.out("Skipped.")
             return
@@ -111,6 +120,9 @@ class Wizard:
 
     def garmin_login(self, skip: bool) -> None:
         self.heading(3, "Sending workouts to your watch")
+        if self.unattended:
+            self.out("Left for you: this needs your Garmin login, which only you should type.")
+            return
         if skip:
             self.out("Skipped.")
             return
@@ -155,5 +167,8 @@ class Wizard:
         self.garmin_login(skip_garmin)
         self.ai_apps(folder, skip_connect)
         self.out(f"\nAll set. Your training folder is {folder}.")
+        if self.unattended:
+            self.out("To connect Garmin, run `zatopek setup` yourself in a terminal. It asks for your Garmin key\n"
+                     "and login there; never paste them into a chat.")
         self.out("Open a new chat in your AI app and say hello: your coach will take it from there.")
         return folder

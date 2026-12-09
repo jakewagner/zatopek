@@ -6,6 +6,7 @@
 # folder and saved keys are never overwritten.
 #
 #   bash install.sh [options passed on to `zatopek setup`]
+#   bash install.sh --yes     ask nothing: for scripts and AI agents. Garmin is left for you to connect.
 #
 # Settings (environment variables):
 #   ZATOPEK_PREFIX   where to install             (default: ~/.zatopek)
@@ -91,9 +92,16 @@ Your current python3 is: $(python3 --version 2>&1 || echo 'not installed')"
     return 0
   fi
 
+  local arg unattended=0
+  for arg in "$@"; do
+    case "$arg" in -y|--yes) unattended=1 ;; esac
+  done
+
   say ""
   # When this script was piped in (curl ... | bash) the keyboard isn't on stdin, so ask the terminal.
-  if [ -t 0 ]; then
+  if [ "$unattended" = 1 ]; then
+    exec "$venv/bin/zatopek" setup "$@" </dev/null
+  elif [ -t 0 ]; then
     exec "$venv/bin/zatopek" setup "$@"
   elif (exec </dev/tty) 2>/dev/null; then
     exec "$venv/bin/zatopek" setup "$@" </dev/tty

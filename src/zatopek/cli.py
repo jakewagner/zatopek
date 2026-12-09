@@ -9,7 +9,6 @@ from datetime import date
 from pathlib import Path
 
 from . import __version__, calsync, config, garmin, onboarding
-from .coach import Coach, ModelError, build as build_model
 from .plan import PlanError, parse_rows, read_plan
 from .tarpan import TarpanError
 
@@ -36,14 +35,13 @@ def _parser() -> argparse.ArgumentParser:
 
     sub.add_parser("login", help="log in to Garmin once (password and MFA code)")
 
-    s = sub.add_parser("chat", help="talk to the built-in coach (works with any model provider)")
-    s.add_argument("-m", "--message", help="send one message, print the reply and exit")
-
     sub.add_parser("serve", help="the MCP server your AI app starts; you rarely run it yourself")
 
     s = sub.add_parser("setup", help="guided first-time setup: training folder, Garmin, and your AI app")
     s.add_argument("--skip-garmin", action="store_true", help="don't ask for the Garmin key or login")
     s.add_argument("--skip-connect", action="store_true", help="don't connect AI apps, just show how")
+    s.add_argument("-y", "--yes", action="store_true",
+                   help="ask nothing: use the defaults and leave the Garmin steps for later (for scripts and AI agents)")
 
     s = sub.add_parser("connect", help="show how to connect Claude, ChatGPT, Gemini or another AI app")
     s.add_argument("app", nargs="?", choices=["claude", "chatgpt", "gemini", "other"], help="default: all of them")
@@ -65,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return _run(args) or 0
-    except (PlanError, TarpanError, config.ConfigError, calsync.CalendarError, ModelError) as e:
+    except (PlanError, TarpanError, config.ConfigError, calsync.CalendarError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
@@ -81,7 +79,7 @@ def _run(args) -> int | None:
     if args.command == "setup":
         from .wizard import Wizard
 
-        Wizard().run_all(args.home, skip_garmin=args.skip_garmin, skip_connect=args.skip_connect)
+        Wizard(unattended=args.yes).run_all(args.home, skip_garmin=args.skip_garmin, skip_connect=args.skip_connect)
         return None
     cfg = config.load(args.home)
     if args.command == "connect":
@@ -89,8 +87,6 @@ def _run(args) -> int | None:
 
         print(connect.guide(cfg.root, args.app))
         return None
-    if args.command == "chat":
-        return _chat(args, cfg)
     if args.command == "check":
         for plan in args.plans:
             _show(read_plan(plan), cfg, plan)
@@ -108,7 +104,7 @@ def _init(dest: Path) -> None:
     made, kept = onboarding.create(dest)
     print(f"\n{made} file(s) created, {kept} kept.")
     print("Next: run `zatopek connect` in this folder to hook up Claude, ChatGPT or Gemini, then say hello.\n"
-          "The coach will interview you and fill in your profile. (`zatopek chat` is a built-in alternative.)")
+          "The coach will interview you and fill in your profile.")
 
 
 def _serve(args) -> None:
@@ -124,41 +120,6 @@ def _serve(args) -> None:
             print(f"Created a new training repo in {home} ({made} files).", file=sys.stderr)
     cfg = config.load(home)
     server.serve(cfg.root)
-
-
-def _chat(args, cfg) -> None:
-    model = build_model(cfg)
-    interactive = sys.stdin.isatty()
-
-    def confirm(question: str) -> bool:
-        if not interactive:
-            print(f"{question}\n(Not sent: nobody is here to confirm.)", file=sys.stderr)
-            return False
-        return input(f"\n{question}\nSend? [y/N] ").strip().lower() in ("y", "yes")
-
-    coach = Coach(cfg, model, confirm, on_tool=lambda name: print(f"  [{name}]", file=sys.stderr))
-    if args.message:
-        print(coach.send(args.message))
-        return
-    print(f"Coach ready ({model.provider}: {model.name}). /new starts a fresh conversation, /quit leaves.")
-    while True:
-        try:
-            text = input("\nyou> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return
-        if not text:
-            continue
-        if text in ("/quit", "/exit"):
-            return
-        if text == "/new":
-            coach.reset()
-            print("Started a fresh conversation.")
-            continue
-        try:
-            print(f"\ncoach> {coach.send(text)}")
-        except ModelError as e:
-            print(f"error: {e}", file=sys.stderr)
 
 
 def _show(rows, cfg, plan) -> None:
