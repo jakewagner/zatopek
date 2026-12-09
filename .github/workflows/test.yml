@@ -1,0 +1,101 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev,calendar]"
+      - run: python -m pytest -q
+
+  # Runs the real install script the way a new user would, then talks to the installed server.
+  install-unix:
+    name: install.sh (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: ZATOPEK_NO_SETUP=1 bash install.sh
+      - name: Guided setup with nobody at the keyboard
+        run: ~/.local/bin/zatopek --home "$HOME/training" setup --skip-garmin --skip-connect < /dev/null
+      - name: Check the example plan
+        run: ~/.local/bin/zatopek --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
+      - name: Talk to the installed server
+        run: ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
+
+  install-windows:
+    name: install.ps1 (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]  # Windows PowerShell 5.1 (comes with Windows) and PowerShell 7
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          $env:ZATOPEK_NO_SETUP = '1'
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: The zatopek command is on the user's PATH
+        run: |
+          $bin = Join-Path $env:LOCALAPPDATA 'zatopek\bin'
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath.Split(';') -notcontains $bin) { throw "$bin is not on the user PATH" }
+          & (Join-Path $bin 'zatopek.cmd') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Guided setup with nobody at the keyboard
+        run: |
+          $zatopek = Join-Path $env:LOCALAPPDATA 'zatopek\bin\zatopek.cmd'
+          $training = Join-Path $env:USERPROFILE 'training'
+          '' | & $zatopek --home $training setup --skip-garmin --skip-connect
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the example plan
+        run: |
+          $zatopek = Join-Path $env:LOCALAPPDATA 'zatopek\bin\zatopek.cmd'
+          $training = Join-Path $env:USERPROFILE 'training'
+          & $zatopek --home $training check (Join-Path $training 'plans\EXAMPLE_week.md')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Talk to the installed server
+        run: |
+          $venv = Join-Path $env:LOCALAPPDATA 'zatopek\venv\Scripts'
+          & (Join-Path $venv 'python.exe') tests\smoke_installed.py (Join-Path $venv 'zatopek.exe') (Join-Path $env:USERPROFILE 'training')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Running the installer again keeps the training folder
+        run: |
+          $training = Join-Path $env:USERPROFILE 'training'
+          Add-Content -Path (Join-Path $training 'AGENTS.md') -Value '# my notes'
+          $env:ZATOPEK_NO_SETUP = '1'
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path (Join-Path $training 'AGENTS.md') -Pattern '# my notes' -Quiet)) { throw 'training folder was changed' }

@@ -11,6 +11,7 @@ documentation as of December 2026 and may drift as those apps change.
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -27,12 +28,23 @@ APPS = {
 }
 
 
+def installed(name: str) -> str | None:
+    """The full path of a program installed alongside Zatopek (``name.exe`` on Windows), if any."""
+    folder = Path(sys.executable).parent
+    for candidate in (folder / name, folder / f"{name}.exe"):
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which(name)
+
+
 def program() -> str:
     """The full path of the ``zatopek`` command, so apps that don't share the shell's PATH find it."""
-    beside = Path(sys.executable).parent / NAME
-    if beside.exists():
-        return str(beside)
-    return shutil.which(NAME) or NAME
+    return installed(NAME) or NAME
+
+
+def command_line(argv: list[str]) -> str:
+    """``argv`` as one line the athlete can paste into their own shell."""
+    return subprocess.list2cmdline(argv) if os.name == "nt" else shlex.join(argv)
 
 
 def server_command(home: Path, command: str | None = None) -> list[str]:
@@ -50,14 +62,20 @@ def add_command(client: str, argv: list[str]) -> list[str]:
     return [tool, "mcp", "add", NAME, *scope, "--", *argv]
 
 
-def register(client: str, home: Path, run=subprocess.run, command: str | None = None) -> tuple[bool, str]:
-    """Add (or update) Zatopek in an AI app's list of servers, using that app's own command."""
+def register(client: str, home: Path, run=subprocess.run, command: str | None = None,
+             tool_path: str | None = None) -> tuple[bool, str]:
+    """Add (or update) Zatopek in an AI app's list of servers, using that app's own command.
+
+    ``tool_path`` is where that command lives. Windows needs it: there these tools are often
+    ``.cmd`` files, which can't be started by their bare name.
+    """
     tool, label = APPS[client]
     argv = server_command(home, command)
     scope = ["--scope", "user"] if client == "claude" else []
+    start = tool_path or tool
     try:
-        run([tool, "mcp", "remove", NAME, *scope], capture_output=True, text=True, timeout=60)  # so a re-run updates it
-        done = run(add_command(client, argv), capture_output=True, text=True, timeout=60)
+        run([start, "mcp", "remove", NAME, *scope], capture_output=True, text=True, timeout=60)  # so a re-run updates it
+        done = run([start, *add_command(client, argv)[1:]], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, f"Couldn't run {tool}: {e}. Run `zatopek connect {client}` for the manual steps."
     if done.returncode != 0:
@@ -77,7 +95,7 @@ def _indent(text: str, by: str = "    ") -> str:
 
 def guide(home: Path, client: str | None = None, command: str | None = None) -> str:
     argv = server_command(home, command)
-    line = shlex.join(argv)
+    line = command_line(argv)
     toml_args = ", ".join(json.dumps(arg) for arg in argv[1:])
     sections = {
         "claude": f"""\

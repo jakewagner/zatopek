@@ -1,5 +1,10 @@
-# Left out of the download that install.sh fetches: people installing Zatopek don't need them.
+# The same line endings on every computer, so the install scripts and tests behave the same.
+* text=auto eol=lf
+*.jpg binary
+
+# Left out of the download that the install scripts fetch: people installing Zatopek don't need them.
 /tests          export-ignore
 /docs           export-ignore
+/.github        export-ignore
 /.gitattributes export-ignore
 /.gitignore     export-ignore

@@ -31,6 +31,16 @@ after_run = true
 
 
 @pytest.fixture
+def user_home(tmp_path, monkeypatch):
+    """A pretend home folder, so nothing real is read or written."""
+    folder = tmp_path / "userhome"
+    folder.mkdir()
+    monkeypatch.setenv("HOME", str(folder))
+    monkeypatch.setenv("USERPROFILE", str(folder))  # what Windows uses for ~
+    return folder
+
+
+@pytest.fixture
 def home(tmp_path: Path, monkeypatch) -> Path:
     """A training repo made by `zatopek init`, with fixed targets the tests can rely on."""
     monkeypatch.delenv(config.HOME_ENV, raising=False)

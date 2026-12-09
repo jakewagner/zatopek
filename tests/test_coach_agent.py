@@ -181,6 +181,19 @@ def test_save_changes_commits_to_git(cfg, home):
     assert "Nothing has changed" in text
 
 
+def test_save_changes_works_for_someone_who_never_set_git_up(cfg, home, tmp_path, monkeypatch):
+    (tmp_path / "empty-gitconfig").write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "empty-gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"):
+        monkeypatch.delenv(name, raising=False)
+    subprocess.run(["git", "init", "-q"], cwd=home, check=True)
+    text, error = box(cfg).run(call("save_changes", message="first week"))
+    assert (text, error) == ("Committed: first week", False)
+    author = subprocess.run(["git", "log", "-1", "--format=%an <%ae>"], cwd=home, capture_output=True, text=True).stdout
+    assert author.strip() == "Zatopek coach <coach@zatopek.invalid>"
+
+
 def test_bad_calls_come_back_as_errors_the_model_can_read(cfg):
     for bad, message in [
         (ToolCall("1", "launch_rocket", {}), "no tool named"),

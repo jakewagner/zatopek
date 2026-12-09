@@ -10,7 +10,6 @@ import getpass
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 from . import config, connect, garmin, onboarding
@@ -91,16 +90,16 @@ class Wizard:
             return
         key_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         key_file.write_text(key + "\n", encoding="utf-8")
-        key_file.chmod(0o600)
+        key_file.chmod(0o600)  # no effect on Windows, where the home folder is already private
         self.out(f"Saved to {key_file}.")
         self._check_key()
 
     def _check_key(self) -> None:
-        program = Path(sys.executable).parent / "gc-personal"
-        if not program.exists():
+        program = connect.installed("gc-personal")
+        if not program:
             return
         try:
-            done = self.run([str(program), "--quiet", "profile-settings"], capture_output=True, text=True, timeout=60)
+            done = self.run([program, "--quiet", "profile-settings"], capture_output=True, text=True, timeout=60)
         except (subprocess.TimeoutExpired, OSError):
             self.out("Couldn't reach Garmin to check the key. It will be tried again when your coach first needs it.")
             return
@@ -139,7 +138,7 @@ class Wizard:
             label = connect.APPS[client][1]
             if not self.yes(f"Found {label} on this computer. Connect it?"):
                 continue
-            ok, message = connect.register(client, home, run=self.run)
+            ok, message = connect.register(client, home, run=self.run, tool_path=found[client])
             self.out(message)
             if ok:
                 connected.append(client)

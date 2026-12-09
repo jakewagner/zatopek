@@ -7,14 +7,12 @@ goes through ``confirm`` first.
 from __future__ import annotations
 
 import re
-import shutil
 import subprocess
-import sys
 from datetime import date
 from pathlib import Path
 from typing import Callable
 
-from .. import config, garmin
+from .. import config, connect, garmin
 from ..plan import PlanError, parse_rows, read_plan
 from ..tarpan import TarpanError
 from .models import ToolCall, ToolSpec
@@ -255,8 +253,7 @@ class Toolbox:
         for arg in args:
             if not isinstance(arg, str) or not _ARG.match(arg) or _BLOCKED_ARG.match(arg):
                 raise ToolError(f"Argument {arg!r} isn't allowed.")
-        exe = Path(sys.executable).parent / "gc-personal"
-        program = str(exe) if exe.exists() else shutil.which("gc-personal")
+        program = connect.installed("gc-personal")
         if not program:
             raise ToolError("gc-personal is not installed, so Garmin data can't be read.")
         code, output = self._run([program, "--quiet", command, *args], self.root)
@@ -274,7 +271,10 @@ class Toolbox:
         code, output = self._run(["git", "diff", "--cached", "--quiet"], self.root)
         if code == 0:
             return "Nothing has changed since the last commit."
-        code, output = self._run(["git", "commit", "-q", "-m", message], self.root)
+        # Most runners have never told git who they are, and it refuses to commit until they do.
+        unnamed = self._run(["git", "config", "user.email"], self.root)[0] != 0
+        identity = ["-c", "user.name=Zatopek coach", "-c", "user.email=coach@zatopek.invalid"] if unnamed else []
+        code, output = self._run(["git", *identity, "commit", "-q", "-m", message], self.root)
         if code != 0:
             raise ToolError(f"git commit failed: {output[-500:]}")
         return f"Committed: {message}"

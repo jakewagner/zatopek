@@ -1,6 +1,6 @@
+import os
 import stat
 import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,9 +35,10 @@ class Script:
         return f"/usr/local/bin/{tool}" if tool in self.tools else None
 
     def run(self, argv, **kwargs):
-        self.ran.append([Path(argv[0]).name, *argv[1:]])
-        code, text = self.results.get((Path(argv[0]).name, argv[1] if len(argv) > 1 else ""), (0, ""))
-        if Path(argv[0]).name == "git" and argv[1] == "init":
+        name = Path(argv[0]).stem  # "claude" whether it is /usr/local/bin/claude or claude.exe
+        self.ran.append([name, *argv[1:]])
+        code, text = self.results.get((name, argv[1] if len(argv) > 1 else ""), (0, ""))
+        if name == "git" and argv[1] == "init":
             (Path(kwargs["cwd"]) / ".git").mkdir()
         return SimpleNamespace(returncode=code, stdout=text, stderr="")
 
@@ -56,14 +57,6 @@ class Script:
         return "\n".join(self.printed)
 
 
-@pytest.fixture
-def user_home(tmp_path, monkeypatch):
-    """A pretend home folder, so nothing real is read or written."""
-    monkeypatch.setenv("HOME", str(tmp_path / "userhome"))
-    (tmp_path / "userhome").mkdir()
-    return tmp_path / "userhome"
-
-
 def test_a_full_first_run(tmp_path, user_home):
     script = Script(answers=[str(tmp_path / "training"), "y", "y"], secrets=["my-garmin-key"], tools={"git", "claude"})
     folder = script.wizard().run_all(None)
@@ -72,10 +65,11 @@ def test_a_full_first_run(tmp_path, user_home):
     assert (folder / "AGENTS.md").is_file() and (folder / ".git").is_dir() and len(onboarding.unfinished(folder)) == 8
     key_file = user_home / ".config/garmin/connect-personal-api-key"
     assert key_file.read_text() == "my-garmin-key\n"
-    assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     assert "my-garmin-key" not in script.text  # the key is never echoed
     assert script.logins == 1 and "Logged in as Test Runner." in script.text
-    command = [str(Path(sys.executable).parent / "zatopek"), "--home", str(folder), "serve"]
+    command = [connect.program(), "--home", str(folder), "serve"]
     assert ["claude", "mcp", "remove", "zatopek", "--scope", "user"] in script.ran
     assert ["claude", "mcp", "add", "zatopek", "--scope", "user", "--", *command] in script.ran
     assert "Connected Claude Code." in script.text and "say hello" in script.text
@@ -90,7 +84,7 @@ def test_nobody_at_the_keyboard_takes_safe_defaults(tmp_path, user_home, monkeyp
     assert folder == (tmp_path / "default-training").resolve() and (folder / "zatopek.toml").is_file()
     assert not (user_home / ".config/garmin").exists()  # no key was invented
     assert script.logins == 1  # the default answer to "log in now?" is yes; the login itself then asks
-    assert ["codex", "mcp", "add", "zatopek", "--", str(Path(sys.executable).parent / "zatopek"),
+    assert ["codex", "mcp", "add", "zatopek", "--", connect.program(),
             "--home", str(folder), "serve"] in script.ran
 
 
@@ -122,8 +116,7 @@ def test_a_folder_with_other_files_is_refused(tmp_path, user_home):
 
 
 def test_garmin_problems_do_not_stop_setup(tmp_path, user_home, monkeypatch):
-    fake_gc = Path(sys.executable).parent / "gc-personal"
-    assert fake_gc.exists()  # installed with the package, so the key check runs
+    assert connect.installed("gc-personal")  # installed with the package, so the key check runs
     script = Script(answers=[str(tmp_path / "t"), "y"], secrets=["bad-key"],
                     results={("gc-personal", "--quiet"): (1, "401 Unauthorized")}, login=RuntimeError("Too many requests"))
     script.wizard().run_all(None, skip_connect=True)
@@ -140,7 +133,7 @@ def test_skipping_and_declining(tmp_path, user_home):
     script = Script(answers=[str(tmp_path / "t"), "n"], tools={"claude", "agy"})
     script.wizard().run_all(None, skip_garmin=True)
     assert script.logins == 0 and not (user_home / ".config").exists()
-    assert ["agy", "mcp", "add", "zatopek", "--", str(Path(sys.executable).parent / "zatopek"),
+    assert ["agy", "mcp", "add", "zatopek", "--", connect.program(),
             "--home", str((tmp_path / "t").resolve()), "serve"] in script.ran  # end-of-input means yes for the second app
     assert not any(call[:3] == ["claude", "mcp", "add"] for call in script.ran)  # declined
 

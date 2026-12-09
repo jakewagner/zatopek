@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from mcp import Client, StdioServerParameters
 
-from zatopek import cli, config, onboarding, server
+from zatopek import cli, config, connect, onboarding, server
 
 PLAN = "plans/EXAMPLE_week.md"
 NO_GARMIN = {}
@@ -109,17 +109,17 @@ def test_setup_guide_falls_back_to_the_packaged_copy(home):
     assert onboarding.setup_guide(home) == "# My own setup"
 
 
-def test_session_start_reports_missing_garmin_credentials(home, monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))  # no key file or saved login here
+def test_session_start_reports_missing_garmin_credentials(home, user_home, tmp_path):
+    # user_home has no key file or saved login in it
     text, _ = call(server.build(home, env=NO_GARMIN), "start_session")
     assert "reading data: NOT connected" in text and "pushing workouts: NOT connected" in text
     assert "reference/garmin-setup.md" in text
     assert onboarding.garmin_status(NO_GARMIN) == {"reading": False, "pushing": False}
 
-    (tmp_path / ".garminconnect").mkdir()
-    (tmp_path / ".garminconnect/garmin_tokens.json").write_text("{}")
-    (tmp_path / ".config/garmin").mkdir(parents=True)
-    (tmp_path / ".config/garmin/connect-personal-api-key").write_text("k")
+    (user_home / ".garminconnect").mkdir()
+    (user_home / ".garminconnect/garmin_tokens.json").write_text("{}")
+    (user_home / ".config/garmin").mkdir(parents=True)
+    (user_home / ".config/garmin/connect-personal-api-key").write_text("k")
     assert onboarding.garmin_status(NO_GARMIN) == {"reading": True, "pushing": True}
     assert onboarding.garmin_status({"GARMINTOKENS": str(tmp_path / "nowhere")})["pushing"] is False
     assert onboarding.garmin_status(WITH_GARMIN) == {"reading": True, "pushing": True}
@@ -225,7 +225,7 @@ def test_serve_fills_an_empty_data_folder_but_never_a_used_one(tmp_path, monkeyp
 
 def test_the_real_command_over_stdio(home):
     """Launch `zatopek serve` as a separate process and talk to it the way an AI app would."""
-    program = Path(sys.executable).parent / "zatopek"
+    program = connect.program()
     env = {**os.environ, "ZATOPEK_HOME": str(home)}
     params = StdioServerParameters(command=str(program), args=["serve"], env=env)
 
