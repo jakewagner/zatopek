@@ -1,0 +1,8 @@
+# Credentials never belong in this repo.
+.env
+.env.*
+*token*
+.garminconnect/
+.venv/
+__pycache__/
+.DS_Store

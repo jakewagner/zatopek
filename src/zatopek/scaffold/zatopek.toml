@@ -1,0 +1,39 @@
+# Settings for this athlete. The numbers below are examples, not advice:
+# set your own before pushing anything. The coach updates them as fitness changes.
+
+timezone = "UTC"  # e.g. "America/Toronto", "Europe/London"
+
+# Heart rate targets in beats per minute: [low, high].
+# A step with one of these codes gets a heart rate alert on the watch.
+[targets.hr]
+E = [100, 145]   # easy
+JG = [100, 135]  # jog / recovery
+A = [100, 145]   # active
+
+# Pace targets per km: [fast, slow].
+[targets.pace]
+M = ["5:40", "5:50"]  # marathon
+T = ["5:10", "5:25"]  # threshold
+I = ["4:50", "5:05"]  # interval, about 5K pace
+
+# Codes with no target here (R, TT, Z1-Z5 unless you add them) get no alert.
+
+# Markers put a non-run session on the Garmin calendar as a simple timer.
+# Use them in a plan as `@strength`.
+[markers.strength]
+name = "Strength"
+minutes = 40
+note = "Strength session"
+
+[markers.mobility]
+name = "Mobility"
+minutes = 20
+note = "Mobility and run-support work"
+after_run = true  # on the personal calendar, book it straight after that day's run
+
+# Only used by `zatopek calendar` (optional personal calendar sync).
+[calendar]
+name = "Training"
+run_weekday = "07:00"
+run_weekend = "10:00"
+marker_time = "18:00"
