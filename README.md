@@ -26,8 +26,30 @@ watch with pace and heart rate alerts. You talk to it the way you'd talk to a co
 It runs on your own computer. No account, no subscription, nothing to host. Your plan lives in
 a folder of plain text files that you own.
 
-**Get going:** [hand the install to your AI agent](#hand-it-to-your-agent), or
-[do it yourself in two lines](#do-it-yourself-in-two-lines).
+## Install
+
+**Agent install.** Paste this into Claude Code, Codex or Antigravity:
+
+```text
+Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner/zatopek/main/install.md
+```
+
+**Manual install.** macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+bash install.sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Then open a new chat in your AI app and say hello. [What you need](#what-you-need) and
+[what the installer does](#what-the-installer-does) are further down.
 
 ## A week with your coach
 
@@ -91,43 +113,10 @@ chatgpt.com or gemini.google.com can't start a program there, so the web version
 their own today. Your phone still can reach your coach, through remote control: see
 [On your phone](#on-your-phone).
 
-## Install
+## What the installer does
 
-There are two routes, and both end in the same place.
-
-### Hand it to your agent
-
-If you use a coding agent such as Claude Code, Codex or Antigravity, paste this:
-
-```text
-Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner/zatopek/main/install.md
-```
-
-[`install.md`](install.md) is written for agents: what to run, how to check it worked, and a
-rule that your Garmin login and key are never asked for or handled in the chat. Your agent
-installs Zatopek and connects your AI app. You finish by running `zatopek setup` yourself to
-connect Garmin.
-
-### Do it yourself in two lines
-
-**macOS and Linux**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
-bash install.sh
-```
-
-**Windows** (in PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
-
-### What the setup does
-
-The script installs Zatopek into its own folder, then walks you through four steps. Skip any
-of them and come back later with `zatopek setup`.
+It installs Zatopek into its own folder, then walks you through four steps. Skip any of them
+and come back later with `zatopek setup`.
 
 1. **Training folder.** Creates it with the starter files (default `~/zatopek-training`).
 2. **Garmin data.** Asks for a Personal API key, which can only read your own data, and saves
@@ -137,8 +126,12 @@ of them and come back later with `zatopek setup`.
 4. **Your AI app.** Finds Claude Code, Codex or Antigravity and connects them for you. For any
    other app, `zatopek connect` prints the exact steps with your own paths filled in.
 
-Run the script again any time to update. It never overwrites your training folder or a saved
-key.
+With the agent install, your agent follows [`install.md`](install.md) and does steps 1 and 4.
+It is told never to ask for or handle your Garmin login and key, so you finish steps 2 and 3
+yourself by running `zatopek setup`.
+
+Run the installer again any time to update. It never overwrites your training folder or a
+saved key.
 
 ## Your first chat
 
