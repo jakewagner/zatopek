@@ -93,7 +93,9 @@ function Install-Zatopek([string[]]$SetupArguments) {
         Write-Host "  using $version"
         # --clear rebuilds the private environment, so an update never mixes old and new files.
         & $program @extra -m venv --clear $venv
-        if ($LASTEXITCODE -ne 0) { Fail "Couldn't create a Python environment in $venv." }
+        if ($LASTEXITCODE -ne 0) {
+            Fail "Couldn't create a Python environment in $venv.`nIf an AI app is using Zatopek right now, close it and run this again, or run: zatopek update"
+        }
     } elseif (Get-Command uv -ErrorAction SilentlyContinue) {
         Write-Host "  no Python 3.$MinMinor+ found; asking uv for one"
         & uv venv --quiet --clear --seed --python "3.$MinMinor" $venv
@@ -117,7 +119,9 @@ Install it, then run this again:
     # Make `zatopek` available as a command. Only this small folder goes on PATH, so the private
     # Python environment never gets in the way of another Python on this computer.
     New-Item -ItemType Directory -Force -Path $bin | Out-Null
-    $shim = "@echo off`r`n`"$zatopek`" %*`r`n"
+    # The command starts Python directly, not zatopek.exe: that file locks itself while it runs,
+    # which would stop `zatopek update` from replacing it.
+    $shim = "@echo off`r`n`"$python`" -m zatopek %*`r`n"
     [System.IO.File]::WriteAllText((Join-Path $bin 'zatopek.cmd'), $shim, [System.Text.Encoding]::ASCII)
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $entries = @()

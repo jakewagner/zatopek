@@ -118,6 +118,11 @@ def update(*, out=print, run=subprocess.run, env=None) -> int:
     if editable():
         out("This copy runs from a source checkout, so update it there with `git pull`.")
         return 1
+    if connect.WINDOWS and sys.argv[0].lower().endswith(".exe"):
+        # zatopek.exe can't be replaced while it is the program doing the replacing.
+        out("On Windows, update with the `zatopek` command the installer added, or with:")
+        out(f"  {subprocess.list2cmdline([sys.executable, '-m', 'zatopek', 'update'])}")
+        return 1
     source = env.get(SOURCE_ENV) or SOURCE
     pip = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
     out(f"Updating Zatopek from {source}")
@@ -126,7 +131,8 @@ def update(*, out=print, run=subprocess.run, env=None) -> int:
         for step in ([*pip, "--force-reinstall", "--no-deps", source], [*pip, source]):
             done = run(step)
             if done.returncode != 0:
-                out("The update failed and nothing was changed. Check your internet connection and try again.")
+                out("The update failed. Check your internet connection and try again. If Zatopek no longer "
+                    "starts, run the install script again.")
                 return 1
     except OSError as e:
         out(f"Couldn't start the update: {e}")
@@ -252,5 +258,9 @@ def uninstall(*, out=print, ask=input, yes=False, forget_garmin=False, which=shu
     except OSError as e:
         out(f"Couldn't delete {folder}: {e.strerror or e}. Delete that folder yourself to finish.")
         return 1
-    out(f"Zatopek is removed{' (the folder disappears in a few seconds)' if os.name == 'nt' else ''}.")
+    if os.name == "nt":
+        out("Zatopek is removed. Its folder disappears in a few seconds; if an AI app still has Zatopek")
+        out(f"running, close the app and delete {folder} yourself.")
+    else:
+        out("Zatopek is removed.")
     return 0

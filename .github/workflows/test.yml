@@ -44,20 +44,21 @@ jobs:
         run: ~/.local/bin/zatopek --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
       - name: Talk to the installed server
         run: ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
-      - name: The README's way, with only the script downloaded
-        run: |
-          mkdir "$RUNNER_TEMP/alone" && cd "$RUNNER_TEMP/alone"
-          curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
-          ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/alone/prefix" bash install.sh
-          "$RUNNER_TEMP/alone/prefix/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
       - name: Update, then uninstall
         run: |
-          ZATOPEK_SOURCE="$GITHUB_WORKSPACE" ~/.local/bin/zatopek update
+          ZATOPEK_SOURCE="$GITHUB_WORKSPACE" ~/.zatopek/venv/bin/python tests/smoke_update.py "$HOME/training"
           ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
           ~/.local/bin/zatopek uninstall --yes
           test ! -e ~/.zatopek
           test ! -L ~/.local/bin/zatopek
           test -f "$HOME/training/zatopek.toml"
+      - name: The README's way, with only the script downloaded
+        run: |
+          mkdir "$RUNNER_TEMP/alone" && cd "$RUNNER_TEMP/alone"
+          curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+          ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/alone/prefix" bash install.sh
+          test -f "$HOME/training/zatopek.toml"   # the earlier uninstall left the training folder alone
+          "$RUNNER_TEMP/alone/prefix/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
 
   install-windows:
     name: install.ps1 (${{ matrix.shell }})
@@ -124,6 +125,8 @@ jobs:
           $zatopek = Join-Path $folder 'bin\zatopek.cmd'
           $training = Join-Path $env:USERPROFILE 'training'
           $env:ZATOPEK_SOURCE = $env:GITHUB_WORKSPACE
+          & (Join-Path $folder 'venv\Scripts\python.exe') tests\smoke_update.py $training
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $zatopek update
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & (Join-Path $folder 'venv\Scripts\python.exe') tests\smoke_installed.py (Join-Path $folder 'venv\Scripts\zatopek.exe') $training

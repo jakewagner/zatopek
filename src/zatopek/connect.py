@@ -21,6 +21,7 @@ from pathlib import Path
 
 CLIENTS = ("claude", "chatgpt", "gemini", "other")
 NAME = "zatopek"
+WINDOWS = os.name == "nt"
 # app -> (its command-line tool, what to call it). These tools can register a server themselves.
 APPS = {
     "claude": ("claude", "Claude Code"),
@@ -50,7 +51,15 @@ def command_line(argv: list[str]) -> str:
 
 
 def server_command(home: Path, command: str | None = None) -> list[str]:
-    return [command or program(), "--home", str(Path(home).resolve()), "serve"]
+    """The command an AI app runs to start the server."""
+    if command is None and WINDOWS:
+        # On Windows zatopek.exe locks its own file for as long as it runs, and an AI app keeps
+        # the server running for hours. Started through Python instead, `zatopek update` can
+        # replace the program while the app is open.
+        start = [sys.executable, "-m", NAME]
+    else:
+        start = [command or program()]
+    return [*start, "--home", str(Path(home).resolve()), "serve"]
 
 
 def detect(which=shutil.which) -> dict[str, str]:

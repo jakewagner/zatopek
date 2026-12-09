@@ -66,7 +66,8 @@ def test_connect_command(home, capsys):
     assert cli.main(["--home", str(home), "connect", "chatgpt"]) == 0
     out = capsys.readouterr().out
     assert "== ChatGPT ==" in out and "== Gemini ==" not in out
-    assert connect.program() in out and os.path.isabs(connect.program())  # the full path, not a bare name
+    start = connect.server_command(home)[0]
+    assert start in out and os.path.isabs(start)  # the full path, not a bare name
     assert cli.main(["--home", str(home), "connect"]) == 0
     assert capsys.readouterr().out.count("== ") == 4
 

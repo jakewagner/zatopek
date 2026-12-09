@@ -80,6 +80,7 @@ def test_the_version_number_lives_in_one_place():
 # ---------- update ----------
 def test_update_reinstalls_from_github_then_reports(monkeypatch, tmp_path):
     monkeypatch.setattr(maintain, "editable", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["zatopek", "update"])
     monkeypatch.setattr(maintain, "__version__", "0.3.0")
     cache = tmp_path / "check.json"
     cache.write_text(json.dumps({"checked": 1.0, "latest": "0.4.0"}))
@@ -101,8 +102,24 @@ def test_update_reinstalls_from_github_then_reports(monkeypatch, tmp_path):
     assert ran[0][-1] == "/somewhere/else"
 
 
+def test_starting_through_python_works_and_windows_uses_it(home, monkeypatch):
+    import subprocess
+
+    shown = subprocess.run([sys.executable, "-m", "zatopek", "--version"], capture_output=True, text=True)
+    assert shown.returncode == 0 and shown.stdout.strip() == f"zatopek {zatopek.__version__}"
+    from zatopek import connect
+
+    monkeypatch.setattr(connect, "WINDOWS", True)
+    assert connect.server_command(home)[:3] == [sys.executable, "-m", "zatopek"]  # never zatopek.exe, which locks itself
+    monkeypatch.setattr(maintain, "editable", lambda: False)
+    monkeypatch.setattr(sys, "argv", [r"C:\zatopek\venv\Scripts\zatopek.exe", "update"])
+    said = []
+    assert maintain.update(out=said.append, run=None, env={}) == 1 and "-m zatopek update" in said[-1]
+
+
 def test_a_failed_update_says_so(monkeypatch):
     monkeypatch.setattr(maintain, "editable", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["zatopek", "update"])
     said = []
     assert maintain.update(out=said.append, run=lambda argv, **kw: SimpleNamespace(returncode=1, stdout=""), env={}) == 1
     assert "The update failed" in said[-1]

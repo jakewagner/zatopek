@@ -70,7 +70,7 @@ def test_a_full_first_run(tmp_path, user_home):
     assert "my-garmin-key" not in script.text  # the key is never echoed
     assert "30 days to 1 year" in script.text and "make a new key" in script.text  # warned that it expires
     assert script.logins == 1 and "Logged in as Test Runner." in script.text
-    command = [connect.program(), "--home", str(folder), "serve"]
+    command = connect.server_command(folder)
     assert ["claude", "mcp", "remove", "zatopek", "--scope", "user"] in script.ran
     assert ["claude", "mcp", "add", "zatopek", "--scope", "user", "--", *command] in script.ran
     assert "Connected Claude Code." in script.text and "say hello" in script.text
@@ -85,8 +85,7 @@ def test_nobody_at_the_keyboard_takes_safe_defaults(tmp_path, user_home, monkeyp
     assert folder == (tmp_path / "default-training").resolve() and (folder / "zatopek.toml").is_file()
     assert not (user_home / ".config/garmin").exists()  # no key was invented
     assert script.logins == 1  # the default answer to "log in now?" is yes; the login itself then asks
-    assert ["codex", "mcp", "add", "zatopek", "--", connect.program(),
-            "--home", str(folder), "serve"] in script.ran
+    assert ["codex", "mcp", "add", "zatopek", "--", *connect.server_command(folder)] in script.ran
 
 
 def test_running_it_again_keeps_everything(tmp_path, user_home):
@@ -134,8 +133,7 @@ def test_skipping_and_declining(tmp_path, user_home):
     script = Script(answers=[str(tmp_path / "t"), "n"], tools={"claude", "agy"})
     script.wizard().run_all(None, skip_garmin=True)
     assert script.logins == 0 and not (user_home / ".config").exists()
-    assert ["agy", "mcp", "add", "zatopek", "--", connect.program(),
-            "--home", str((tmp_path / "t").resolve()), "serve"] in script.ran  # end-of-input means yes for the second app
+    assert ["agy", "mcp", "add", "zatopek", "--", *connect.server_command(tmp_path / "t")] in script.ran  # end-of-input means yes for the second app
     assert not any(call[:3] == ["claude", "mcp", "add"] for call in script.ran)  # declined
 
     none = Script(answers=[str(tmp_path / "t3")])
