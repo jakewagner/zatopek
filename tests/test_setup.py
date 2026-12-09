@@ -68,6 +68,7 @@ def test_a_full_first_run(tmp_path, user_home):
     if os.name == "posix":
         assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     assert "my-garmin-key" not in script.text  # the key is never echoed
+    assert "30 days to 1 year" in script.text and "make a new key" in script.text  # warned that it expires
     assert script.logins == 1 and "Logged in as Test Runner." in script.text
     command = [connect.program(), "--home", str(folder), "serve"]
     assert ["claude", "mcp", "remove", "zatopek", "--scope", "user"] in script.ran

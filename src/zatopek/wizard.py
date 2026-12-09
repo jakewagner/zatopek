@@ -90,6 +90,8 @@ class Wizard:
         self.out("This uses Garmin's official Personal API: a key that only reads your own data.")
         self.out(f"Create one at {KEY_PAGE}")
         self.out("then paste it here. It is saved on this computer only, outside your training folder.")
+        self.out("Garmin makes you pick an expiry for the key, from 30 days to 1 year. When it runs out your")
+        self.out("coach can no longer see your runs: make a new key and run `zatopek setup` again.")
         try:
             key = self.secret_fn("Garmin Personal API key (hidden, Enter to skip): ").strip()
         except EOFError:
