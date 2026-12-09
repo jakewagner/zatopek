@@ -1,8 +1,7 @@
 <h1 align="center">Zatopek</h1>
 
 <p align="center">
-  <strong>Your AI becomes your running coach.<br>
-  Your Garmin gets the workouts.</strong>
+  <strong>A BYOAI coach kit</strong>
 </p>
 
 <p align="center">
