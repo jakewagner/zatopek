@@ -1,8 +1,8 @@
 <h1 align="center">Zatopek</h1>
 
 <p align="center">
-  <strong>Turn the AI you already use into a running coach that knows your training<br>
-  and puts every workout on your Garmin watch.</strong>
+  <strong>Your AI becomes your running coach.<br>
+  Your Garmin gets the workouts.</strong>
 </p>
 
 <p align="center">
