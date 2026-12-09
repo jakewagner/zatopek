@@ -1,16 +1,24 @@
+<h1 align="center">Zatopek</h1>
+
+<p align="center">
+  <strong>Turn the AI you already use into a running coach that knows your training<br>
+  and puts every workout on your Garmin watch.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/jakewagner/zatopek/actions/workflows/test.yml"><img alt="tests" src="https://github.com/jakewagner/zatopek/actions/workflows/test.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="licence: MIT" src="https://img.shields.io/github/license/jakewagner/zatopek"></a>
+  <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="runs on macOS, Linux and Windows" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20Windows-555">
+  <img alt="works with Claude, ChatGPT and Gemini" src="https://img.shields.io/badge/works%20with-Claude%20%7C%20ChatGPT%20%7C%20Gemini-8A2BE2">
+</p>
+
 <p align="center">
   <img src="docs/emil-zatopek-helsinki-1952.jpg" width="100%"
        alt="Emil Zátopek leading the 5,000 metres at the 1952 Helsinki Olympics">
 </p>
 <p align="center"><sub>Emil Zátopek leading the 5,000 m at the 1952 Helsinki Olympics. He won it,
 along with the 10,000 m and the marathon.</sub></p>
-
-# Zatopek
-
-[![tests](https://github.com/jakewagner/zatopek/actions/workflows/test.yml/badge.svg)](https://github.com/jakewagner/zatopek/actions/workflows/test.yml)
-
-**Turn the AI you already use into a running coach that knows your training and puts every
-workout on your Garmin watch.**
 
 Zatopek gives Claude, ChatGPT or Gemini what a coach needs: your runs, sleep and recovery from
 Garmin, a week-by-week plan it can write and adjust, and a way to send each session to your
