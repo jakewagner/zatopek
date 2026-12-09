@@ -21,28 +21,14 @@ a folder of plain text files that you own.
 
 ## Hand it to your agent
 
-If you use a coding agent such as Claude Code, Codex or Antigravity, point it at this repo or
-paste this:
+If you use a coding agent such as Claude Code, Codex or Antigravity, paste this:
 
 ```text
-Install Zatopek (https://github.com/jakewagner/zatopek) on this computer. It is a running coach
-that runs as a local MCP server for my AI app.
-
-1. Download the install script, read it, then run it with --yes so it asks nothing.
-   It needs Python 3.12 or newer.
-     macOS / Linux:
-       curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
-       bash install.sh --yes
-     Windows (PowerShell):
-       irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
-       powershell -ExecutionPolicy Bypass -File install.ps1 --yes
-   It installs into its own folder, creates my training folder (~/zatopek-training) and
-   registers Zatopek with Claude Code, Codex and Antigravity if they are installed.
-2. If my AI app is not one of those, follow the steps the script prints for it.
-3. Never ask me for my Garmin password or API key, and do not read or handle them. Tell me to
-   run `zatopek setup` in my own terminal to connect Garmin.
-4. Tell me to start a new chat in my AI app and say hello to my coach.
+Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner/zatopek/main/install.md
 ```
+
+[`install.md`](install.md) is written for agents: what to run, how to check it worked, and a
+rule that your Garmin login and key are never asked for or handled in the chat.
 
 To install it yourself, use the [two-line install](#install-in-two-lines) below.
 
@@ -91,7 +77,9 @@ becomes a structured workout that alerts you the moment you drift off your pace 
 
 ## Install in two lines
 
-You need Python 3.12 or newer, a Garmin account, and one of the AI apps listed below.
+You need a computer with Python 3.12 or newer, a Garmin account, and a desktop or terminal AI
+app from the list below. Zatopek doesn't work with web-only AI apps today, because it runs on
+your computer.
 
 **macOS and Linux**
 
@@ -130,6 +118,10 @@ key.
 Zatopek is an MCP server: a small program your AI app starts on your computer to give the coach
 its tools. The desktop and terminal versions of all three big AI apps support that.
 
+**It needs an app installed on your computer.** A browser tab on claude.ai, chatgpt.com or
+gemini.google.com can't start a program on your machine, so the web versions don't work on
+their own today. Your phone can still reach your coach through remote control, covered below.
+
 | You use | Connect it in | Reach your coach from your phone with |
 |---|---|---|
 | Claude | Claude Desktop, or Claude Code | Remote Control: type `/remote-control` in Claude Code, then open the Code tab in the Claude app |
@@ -141,9 +133,8 @@ its tools. The desktop and terminal versions of all three big AI apps support th
 
 ### On your phone
 
-- **Remote control is the route.** The web and phone versions of these apps can't reach a
-  program on your computer. With remote control, your phone drives the session on your
-  computer, where Zatopek is.
+- **Remote control is the route.** With it, your phone drives the session on your computer,
+  where Zatopek is.
 - **Keep your computer on and awake** while you chat from your phone. Your watch doesn't need
   it: workouts already sent stay on the watch.
 - **Some apps need a paid plan for remote control**, and each has its own setup. Their docs:

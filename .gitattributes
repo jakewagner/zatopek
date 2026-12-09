@@ -5,6 +5,7 @@
 # Left out of the download that the install scripts fetch: people installing Zatopek don't need them.
 /tests          export-ignore
 /docs           export-ignore
+/install.md     export-ignore
 /.github        export-ignore
 /.gitattributes export-ignore
 /.gitignore     export-ignore
