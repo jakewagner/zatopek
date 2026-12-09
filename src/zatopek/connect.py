@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 CLIENTS = ("claude", "chatgpt", "gemini", "other")
@@ -30,10 +31,11 @@ APPS = {
 
 def installed(name: str) -> str | None:
     """The full path of a program installed alongside Zatopek (``name.exe`` on Windows), if any."""
-    folder = Path(sys.executable).parent
-    for candidate in (folder / name, folder / f"{name}.exe"):
-        if candidate.is_file():
-            return str(candidate)
+    # Where this Python keeps its commands, then beside Python itself, then anywhere on PATH.
+    for folder in (Path(sysconfig.get_path("scripts")), Path(sys.executable).parent):
+        for candidate in (folder / name, folder / f"{name}.exe"):
+            if candidate.is_file():
+                return str(candidate)
     return shutil.which(name)
 
 

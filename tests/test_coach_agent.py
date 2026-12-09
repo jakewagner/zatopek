@@ -132,7 +132,7 @@ def test_garmin_data_runs_only_allowed_commands(cfg, home):
     text, error = toolbox.run(call("garmin_data", command="activities", args=["--start-date", "2027-03-01", "--limit", "5"]))
     assert not error and "Easy" in text
     assert ran[0][1:] == ["--quiet", "activities", "--start-date", "2027-03-01", "--limit", "5"]
-    assert Path(ran[0][0]).name == "gc-personal"
+    assert Path(ran[0][0]).stem == "gc-personal" and Path(ran[0][0]).is_absolute()  # gc-personal.exe on Windows
 
     for command, args, message in [
         ("refresh-token", [], "Unknown command"),
