@@ -19,18 +19,8 @@ watch with pace and heart rate alerts. You talk to it the way you'd talk to a co
 It runs on your own computer. No account, no subscription, nothing to host. Your plan lives in
 a folder of plain text files that you own.
 
-## Hand it to your agent
-
-If you use a coding agent such as Claude Code, Codex or Antigravity, paste this:
-
-```text
-Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner/zatopek/main/install.md
-```
-
-[`install.md`](install.md) is written for agents: what to run, how to check it worked, and a
-rule that your Garmin login and key are never asked for or handled in the chat.
-
-To install it yourself, use the [two-line install](#install-in-two-lines) below.
+**Get going:** [hand the install to your AI agent](#hand-it-to-your-agent), or
+[do it yourself in two lines](#do-it-yourself-in-two-lines).
 
 ## A week with your coach
 
@@ -75,11 +65,43 @@ becomes a structured workout that alerts you the moment you drift off your pace 
   and your coach changes.
 - **You approve every send.** Nothing reaches your watch without a yes from you.
 
-## Install in two lines
+## What you need
 
-You need a computer with Python 3.12 or newer, a Garmin account, and a desktop or terminal AI
-app from the list below. Zatopek doesn't work with web-only AI apps today, because it runs on
-your computer.
+- **A computer** running macOS, Linux or Windows, with Python 3.12 or newer.
+- **A Garmin account** and a Garmin watch.
+- **An AI app installed on that computer.** Any of these:
+
+| You use | Connect it in |
+|---|---|
+| Claude | Claude Desktop, or Claude Code |
+| ChatGPT | The ChatGPT desktop app, or Codex |
+| Gemini | Antigravity (app or `agy` in a terminal) |
+| Something else | Any app that can start a local MCP server |
+
+Zatopek is an MCP server: a small program your AI app starts on your computer to give the coach
+its tools. That is why the app has to be installed on your machine. A browser tab on claude.ai,
+chatgpt.com or gemini.google.com can't start a program there, so the web versions don't work on
+their own today. Your phone still can reach your coach, through remote control: see
+[On your phone](#on-your-phone).
+
+## Install
+
+There are two routes, and both end in the same place.
+
+### Hand it to your agent
+
+If you use a coding agent such as Claude Code, Codex or Antigravity, paste this:
+
+```text
+Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner/zatopek/main/install.md
+```
+
+[`install.md`](install.md) is written for agents: what to run, how to check it worked, and a
+rule that your Garmin login and key are never asked for or handled in the chat. Your agent
+installs Zatopek and connects your AI app. You finish by running `zatopek setup` yourself to
+connect Garmin.
+
+### Do it yourself in two lines
 
 **macOS and Linux**
 
@@ -95,46 +117,42 @@ irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFi
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
+### What the setup does
+
 The script installs Zatopek into its own folder, then walks you through four steps. Skip any
-of them and come back later.
+of them and come back later with `zatopek setup`.
 
 1. **Training folder.** Creates it with the starter files (default `~/zatopek-training`).
 2. **Garmin data.** Asks for a Personal API key, which can only read your own data, and saves
    it on your computer.
 3. **Workouts to your watch.** Logs in to Garmin once so plans can be sent. Your password isn't
    stored.
-4. **Your AI app.** Finds Claude Code, Codex or Antigravity and connects them for you, and
-   shows the steps for any other app.
-
-Then open a new chat in your AI app and say hello. **Your first chat is an interview**: goal
-race, recent results, weekly volume, injuries. The coach looks at your recent Garmin data, sets
-your pace and heart rate targets, and writes your first week.
+4. **Your AI app.** Finds Claude Code, Codex or Antigravity and connects them for you. For any
+   other app, `zatopek connect` prints the exact steps with your own paths filled in.
 
 Run the script again any time to update. It never overwrites your training folder or a saved
 key.
 
-## Works with Claude, ChatGPT and Gemini
+## Your first chat
 
-Zatopek is an MCP server: a small program your AI app starts on your computer to give the coach
-its tools. The desktop and terminal versions of all three big AI apps support that.
+Open a new chat in your AI app and say hello. **Your first chat is an interview**: goal race,
+recent results, weekly volume, injuries. The coach looks at your recent Garmin data, sets your
+pace and heart rate targets, and writes your first week.
 
-**It needs an app installed on your computer.** A browser tab on claude.ai, chatgpt.com or
-gemini.google.com can't start a program on your machine, so the web versions don't work on
-their own today. Your phone can still reach your coach through remote control, covered below.
+From then on it works like the exchange at the top of this page. Tell your coach how the week
+went, ask for changes, and approve what goes to your watch.
 
-| You use | Connect it in | Reach your coach from your phone with |
-|---|---|---|
-| Claude | Claude Desktop, or Claude Code | Remote Control: type `/remote-control` in Claude Code, then open the Code tab in the Claude app |
-| ChatGPT | The ChatGPT desktop app, or Codex | Remote connections: Settings > Connections > Control this Mac or PC, then open Codex in the ChatGPT mobile app |
-| Gemini | Antigravity (app or `agy` in a terminal) | Remote Control: type `/remote-control` in Antigravity, then open the link it prints |
-| Something else | Any app that can launch a local MCP server | Depends on the app |
+## On your phone
 
-`zatopek connect` prints the exact steps for each app, with your own paths filled in.
+Each app has its own remote control. Your phone drives the session on your computer, where
+Zatopek is.
 
-### On your phone
+| You use | Reach your coach from your phone with |
+|---|---|
+| Claude | Remote Control: type `/remote-control` in Claude Code, then open the Code tab in the Claude app |
+| ChatGPT | Remote connections: Settings > Connections > Control this Mac or PC, then open Codex in the ChatGPT mobile app |
+| Gemini | Remote Control: type `/remote-control` in Antigravity, then open the link it prints |
 
-- **Remote control is the route.** With it, your phone drives the session on your computer,
-  where Zatopek is.
 - **Keep your computer on and awake** while you chat from your phone. Your watch doesn't need
   it: workouts already sent stay on the watch.
 - **Some apps need a paid plan for remote control**, and each has its own setup. Their docs:
