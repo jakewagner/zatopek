@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       # The same pinned, fingerprinted dependencies a release installs.
-      - run: python -m pip install --require-hashes --only-binary :all: -r requirements.lock
+      - run: "python -m pip install --require-hashes --only-binary :all: -r requirements.lock"
       - run: python -m pip install -e ".[dev,calendar]"
       - run: python -m pytest -q
 
