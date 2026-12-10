@@ -37,14 +37,14 @@ Install Zatopek for me by following https://raw.githubusercontent.com/jakewagner
 **Manual install.** macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+curl -fsSL https://github.com/jakewagner/zatopek/releases/latest/download/install.sh -o install.sh
 bash install.sh
 ```
 
 Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+irm https://github.com/jakewagner/zatopek/releases/latest/download/install.ps1 -OutFile install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -229,7 +229,13 @@ The install script and your coach cover day-to-day use, so you'll rarely need th
 </details>
 
 To update, run `zatopek update`. Nothing updates by itself: when a newer version is out, your
-coach tells you once, and you decide when to run it.
+coach tells you once, and you decide when to run it. To know a newer version exists, Zatopek
+asks GitHub for the latest version number, at most once a day. It sends nothing about you. Turn
+it off with `check_for_updates = false` in `zatopek.toml`.
+
+Installs and updates come from [releases](https://github.com/jakewagner/zatopek/releases). Each
+one names the exact version of everything it installs, and every download has to match a known
+fingerprint or the install stops. A failed install or update leaves the copy you had working.
 
 To remove Zatopek, run `zatopek uninstall`. It takes Zatopek out of your AI apps and deletes the
 program. Your training folder is yours and is left alone, and so are your saved Garmin key and
@@ -251,6 +257,17 @@ python -m venv .venv && .venv/bin/pip install -e ".[dev,calendar]"
 ```
 
 The tests never talk to Garmin, a calendar server or a model provider.
+
+Dependencies are pinned in `requirements.lock`. After changing them in `pyproject.toml`, or to
+pick up newer versions, rebuild it:
+
+```sh
+uv pip compile pyproject.toml --universal --generate-hashes --python-version 3.12 -o requirements.lock
+```
+
+To release, raise `__version__` in `src/zatopek/__init__.py` and push to `main`. Once the tests
+and install checks pass on all three systems, CI publishes the release, and from then on that
+is what the install scripts and `zatopek update` give people.
 
 ## Licence and credits
 

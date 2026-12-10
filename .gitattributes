@@ -2,7 +2,7 @@
 * text=auto eol=lf
 *.jpg binary
 
-# Left out of the download that the install scripts fetch: people installing Zatopek don't need them.
+# Left out of the source archive GitHub attaches to each release: only developers need them.
 /tests          export-ignore
 /docs           export-ignore
 /install.md     export-ignore

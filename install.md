@@ -43,19 +43,20 @@ If it is missing or older, stop and tell me to install it from https://www.pytho
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
+curl -fsSL https://github.com/jakewagner/zatopek/releases/latest/download/install.sh -o install.sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+irm https://github.com/jakewagner/zatopek/releases/latest/download/install.ps1 -OutFile install.ps1
 ```
 
 You must read the script before running it. It should only create a private Python environment,
-install Zatopek into it from `github.com/jakewagner/zatopek`, add a `zatopek` command (on
-Windows, by adding one folder to my user PATH), and run `zatopek setup`. If it does anything
-else, stop and tell me.
+install a Zatopek release from `github.com/jakewagner/zatopek` and its pinned dependencies from
+PyPI (each download checked against a fingerprint), add a `zatopek` command (on Windows, by
+adding one folder to my user PATH), and run `zatopek setup`. If it does anything else, stop and
+tell me.
 
 ## 3. Run it with `--yes`
 

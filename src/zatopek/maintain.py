@@ -1,9 +1,12 @@
 """Keeping an installed Zatopek up to date, and removing it.
 
-Zatopek is installed from GitHub into its own folder (see install.sh and install.ps1), so updates
-come from GitHub too. Nothing updates by itself. At most once a day the server looks up the
-newest version number, and if it is ahead of this one the coach is told to mention it. The
-athlete then runs `zatopek update` when they choose to.
+Zatopek is installed from a release on GitHub into its own folder (see install.sh and install.ps1),
+so updates come from GitHub's releases too. A release carries a requirements.txt that names the
+exact version of everything to install and the fingerprint (sha256) each download must match.
+
+Nothing updates by itself. At most once a day the server looks up the newest release's version
+number, and if it is ahead of this one the coach is told to mention it. The athlete then runs
+`zatopek update` when they choose to.
 """
 from __future__ import annotations
 
@@ -21,9 +24,10 @@ from pathlib import Path
 from . import __version__, connect, garmin, onboarding
 from .wizard import KEY_PAGE
 
-SOURCE = "https://github.com/jakewagner/zatopek/archive/refs/heads/main.tar.gz"
-VERSION_URL = "https://raw.githubusercontent.com/jakewagner/zatopek/main/src/zatopek/__init__.py"
-SOURCE_ENV = "ZATOPEK_SOURCE"            # install from somewhere else: a folder, archive or URL
+RELEASES = "https://github.com/jakewagner/zatopek/releases"
+VERSION_URL = f"{RELEASES}/latest/download/version.txt"
+VERSION_ENV = "ZATOPEK_VERSION"          # update to this release, not the newest
+SOURCE_ENV = "ZATOPEK_SOURCE"            # a release's requirements.txt; or for development a folder or archive
 NO_CHECK_ENV = "ZATOPEK_NO_UPDATE_CHECK"  # set to 1 to never look up the newest version
 CHECK_EVERY = 24 * 60 * 60                # seconds between look-ups
 BEARER_CACHE_FILE = "~/.config/garmin/connect-personal-api-bearer-token.json"
@@ -41,16 +45,20 @@ def parse(version: str) -> tuple[int, ...]:
     return tuple(numbers)
 
 
+def requirements_url(version: str) -> str:
+    """Where a release keeps the list of everything it installs."""
+    return f"{RELEASES}/download/v{version.removeprefix('v')}/requirements.txt"
+
+
 def fetch_latest(timeout: float = 3.0) -> str | None:
-    """The version number on GitHub right now, or None when it can't be read."""
+    """The newest release's version number, or None when it can't be read."""
     try:
         request = urllib.request.Request(VERSION_URL, headers={"User-Agent": "zatopek-update-check"})
         with urllib.request.urlopen(request, timeout=timeout) as reply:
-            text = reply.read(20_000).decode("utf-8", "replace")
+            text = reply.read(200).decode("utf-8", "replace").strip()
     except (OSError, ValueError):
         return None
-    found = re.search(r'^__version__\s*=\s*"([^"]+)"', text, re.M)
-    return found.group(1) if found else None
+    return text if re.fullmatch(r"\d+(\.\d+)*", text) else None
 
 
 def cache_file() -> Path:
@@ -106,14 +114,14 @@ def install_folder() -> Path | None:
         return None
     folder = venv.parent
     try:
-        others = {entry.name for entry in folder.iterdir()} - {"venv", "bin"}
+        others = {entry.name for entry in folder.iterdir()} - {"venv", "venv.old", "bin"}
     except OSError:
         return None
     return None if others else folder
 
 
 # ---------- update ----------
-def update(*, out=print, run=subprocess.run, env=None) -> int:
+def update(*, out=print, run=subprocess.run, env=None, fetch=fetch_latest) -> int:
     env = os.environ if env is None else env
     if editable():
         out("This copy runs from a source checkout, so update it there with `git pull`.")
@@ -123,16 +131,38 @@ def update(*, out=print, run=subprocess.run, env=None) -> int:
         out("On Windows, update with the `zatopek` command the installer added, or with:")
         out(f"  {subprocess.list2cmdline([sys.executable, '-m', 'zatopek', 'update'])}")
         return 1
-    source = env.get(SOURCE_ENV) or SOURCE
+    source = env.get(SOURCE_ENV)
     pip = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
+    if source and not source.lower().endswith(".txt"):
+        # For development: a folder or archive. Zatopek itself is always replaced, then anything
+        # new it depends on is added. Nothing is pinned or fingerprinted here.
+        steps = [[*pip, "--force-reinstall", "--no-deps", source], [*pip, source]]
+    else:
+        if not source:
+            wanted = (env.get(VERSION_ENV) or "").removeprefix("v")
+            if not wanted:
+                wanted = fetch(timeout=10.0)
+                if not wanted:
+                    out("Couldn't reach GitHub to find the newest version. Check your internet connection "
+                        "and try again.")
+                    return 1
+                if parse(wanted) <= parse(__version__):
+                    out(f"Zatopek {__version__} is the newest version. Nothing to do.")
+                    return 0
+            source = requirements_url(wanted)
+        # One step: pip downloads every file and checks it against its fingerprint before it
+        # changes anything, so a failed download or a file that doesn't match leaves this copy as it was.
+        steps = [[*pip, "--require-hashes", "--only-binary", ":all:", "-r", source]]
     out(f"Updating Zatopek from {source}")
     try:
-        # First Zatopek itself, always replaced; then anything new it depends on.
-        for step in ([*pip, "--force-reinstall", "--no-deps", source], [*pip, source]):
+        for step in steps:
             done = run(step)
             if done.returncode != 0:
-                out("The update failed. Check your internet connection and try again. If Zatopek no longer "
-                    "starts, run the install script again.")
+                out("The update didn't go through. If a download failed, nothing was changed: check your "
+                    "internet connection and try again.")
+                if connect.WINDOWS:
+                    out("If a file was in use, close your AI apps and run `zatopek update` again.")
+                out("If Zatopek no longer starts, run the install script again: it puts a working copy back.")
                 return 1
     except OSError as e:
         out(f"Couldn't start the update: {e}")

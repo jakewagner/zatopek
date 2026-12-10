@@ -17,7 +17,7 @@ class Fetch:
     def __init__(self, *answers):
         self.answers, self.calls = list(answers), 0
 
-    def __call__(self):
+    def __call__(self, timeout=None):
         self.calls += 1
         return self.answers.pop(0) if self.answers else None
 
@@ -71,6 +71,19 @@ def test_the_coach_is_told_at_the_start_of_a_session(home):
     assert not error and "Now:" in text  # a failed look-up never spoils a session
 
 
+def test_the_look_up_can_be_switched_off_in_the_training_folder(home):
+    asked = []
+
+    def notice():
+        asked.append(1)
+        return "UPDATE AVAILABLE: Zatopek 9.0.0 is out."
+
+    settings = home / "zatopek.toml"
+    settings.write_text("check_for_updates = false\n" + settings.read_text().replace("check_for_updates = true", ""))
+    text, error = call(server.build(home, env={}, update_notice=notice), "start_session")
+    assert not error and "UPDATE AVAILABLE" not in text and asked == []
+
+
 def test_the_version_number_lives_in_one_place():
     pyproject = (Path(__file__).parent.parent / "pyproject.toml").read_text()
     assert 'dynamic = ["version"]' in pyproject and "\nversion =" not in pyproject
@@ -78,28 +91,99 @@ def test_the_version_number_lives_in_one_place():
 
 
 # ---------- update ----------
-def test_update_reinstalls_from_github_then_reports(monkeypatch, tmp_path):
+PIP = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
+
+
+@pytest.fixture
+def release_copy(monkeypatch, tmp_path):
+    """A copy the install script made, at version 0.3.0, with a note that 0.4.0 is out."""
     monkeypatch.setattr(maintain, "editable", lambda: False)
     monkeypatch.setattr(sys, "argv", ["zatopek", "update"])
     monkeypatch.setattr(maintain, "__version__", "0.3.0")
     cache = tmp_path / "check.json"
     cache.write_text(json.dumps({"checked": 1.0, "latest": "0.4.0"}))
     monkeypatch.setattr(maintain, "cache_file", lambda: cache)
-    ran, said = [], []
+    return cache
 
-    def run(argv, **kwargs):
-        ran.append(argv)
-        return SimpleNamespace(returncode=0, stdout="0.4.0\n")
 
-    assert maintain.update(out=said.append, run=run, env={}) == 0
-    pip = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
-    assert ran[0] == [*pip, "--force-reinstall", "--no-deps", maintain.SOURCE] and ran[1] == [*pip, maintain.SOURCE]
-    assert "Zatopek 0.4.0 is installed (was 0.3.0)." in said and not cache.exists()
+class Pip:
+    def __init__(self, returncode=0):
+        self.ran, self.returncode = [], returncode
+
+    def __call__(self, argv, **kwargs):
+        self.ran.append(argv)
+        return SimpleNamespace(returncode=self.returncode, stdout="0.4.0\n")
+
+
+def test_update_installs_the_newest_release_with_every_download_checked(release_copy):
+    run, said = Pip(), []
+    assert maintain.update(out=said.append, run=run, env={}, fetch=Fetch("0.4.0")) == 0
+    listed = "https://github.com/jakewagner/zatopek/releases/download/v0.4.0/requirements.txt"
+    # one pip run, pinned and fingerprinted, with nothing built from source on the way
+    assert run.ran[0] == [*PIP, "--require-hashes", "--only-binary", ":all:", "-r", listed] and len(run.ran) == 2
+    assert "Zatopek 0.4.0 is installed (was 0.3.0)." in said and not release_copy.exists()
     assert "training folder was not touched" in said[-1]
 
-    ran.clear()
-    assert maintain.update(out=said.append, run=run, env={maintain.SOURCE_ENV: "/somewhere/else"}) == 0
-    assert ran[0][-1] == "/somewhere/else"
+
+def test_update_does_nothing_when_this_is_the_newest_or_github_is_out_of_reach(release_copy):
+    for answer, words in (("0.3.0", "is the newest version"), ("0.2.0", "is the newest version"), (None, "Couldn't reach GitHub")):
+        run, said = Pip(), []
+        code = maintain.update(out=said.append, run=run, env={}, fetch=Fetch(answer))
+        assert code == (1 if answer is None else 0) and words in said[-1] and run.ran == []
+    assert release_copy.exists()
+
+
+def test_update_can_be_pointed_at_one_release_or_somewhere_else(release_copy):
+    run, never = Pip(), Fetch("9.9.9")
+    assert maintain.update(out=lambda line: None, run=run, env={maintain.VERSION_ENV: "v0.2.0"}, fetch=never) == 0
+    assert run.ran[0][-1] == maintain.requirements_url("0.2.0") and "/download/v0.2.0/" in run.ran[0][-1]  # going back works
+
+    run = Pip()
+    assert maintain.update(out=lambda line: None, run=run, env={maintain.SOURCE_ENV: "/built/requirements.txt"}, fetch=never) == 0
+    assert run.ran[0] == [*PIP, "--require-hashes", "--only-binary", ":all:", "-r", "/built/requirements.txt"]
+
+    run = Pip()  # a folder is a developer's copy: replaced without pins
+    assert maintain.update(out=lambda line: None, run=run, env={maintain.SOURCE_ENV: "/a/checkout"}, fetch=never) == 0
+    assert run.ran[:2] == [[*PIP, "--force-reinstall", "--no-deps", "/a/checkout"], [*PIP, "/a/checkout"]]
+    assert never.calls == 0
+
+
+def test_the_release_files_pin_and_fingerprint_everything():
+    root = Path(__file__).parent.parent
+    lock = (root / "requirements.lock").read_text()
+    pinned = [line for line in lock.splitlines() if line and not line.startswith((" ", "#"))]
+    assert pinned and all("==" in line for line in pinned)
+    assert lock.count("--hash=sha256:") >= len(pinned)
+    for needed in ("garminconnect==", "mcp==", "garmin-connect-personal-api-python==", "tzdata=="):
+        assert any(line.startswith(needed) for line in pinned), needed
+
+
+def test_the_newest_version_is_read_from_the_latest_release(monkeypatch):
+    class Reply:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, limit):
+            return self.body[:limit]
+
+    asked = []
+
+    def urlopen(request, timeout):
+        asked.append(request.full_url)
+        return Reply(body)
+
+    monkeypatch.setattr(maintain.urllib.request, "urlopen", urlopen)
+    body = b"0.4.0\n"
+    assert maintain.fetch_latest() == "0.4.0"
+    assert asked == ["https://github.com/jakewagner/zatopek/releases/latest/download/version.txt"]
+    body = b"<html>Not Found</html>"
+    assert maintain.fetch_latest() is None  # anything that isn't a version number is ignored
 
 
 def test_starting_through_python_works_and_windows_uses_it(home, monkeypatch):
@@ -121,8 +205,8 @@ def test_a_failed_update_says_so(monkeypatch):
     monkeypatch.setattr(maintain, "editable", lambda: False)
     monkeypatch.setattr(sys, "argv", ["zatopek", "update"])
     said = []
-    assert maintain.update(out=said.append, run=lambda argv, **kw: SimpleNamespace(returncode=1, stdout=""), env={}) == 1
-    assert "The update failed" in said[-1]
+    assert maintain.update(out=said.append, run=Pip(returncode=1), env={}, fetch=Fetch("9.0.0")) == 1
+    assert "nothing was changed" in " ".join(said) and "run the install script again" in said[-1]
 
 
 def test_a_developer_copy_is_not_updated_or_deleted(capsys):

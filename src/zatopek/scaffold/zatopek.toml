@@ -3,6 +3,10 @@
 
 timezone = "UTC"  # e.g. "America/Toronto", "Europe/London"
 
+# At most once a day Zatopek asks GitHub for the newest version number, so your coach can tell
+# you when an update is out. It sends nothing about you. Set this to false to turn it off.
+check_for_updates = true
+
 # Heart rate targets in beats per minute: [low, high].
 # A step with one of these codes gets a heart rate alert on the watch.
 [targets.hr]

@@ -49,6 +49,7 @@ class Config:
     hr: dict[str, tuple[int, int]] = field(default_factory=dict)  # bpm (low, high)
     pace: dict[str, tuple[int, int]] = field(default_factory=dict)  # s/km (fast, slow)
     custom_pace_tolerance: int = 5  # +/- seconds around an inline [M:SS] pace
+    check_for_updates: bool = True  # look up the newest version on GitHub, at most once a day
     estimates: dict[str, int] = field(default_factory=dict)
     markers: dict[str, Marker] = field(default_factory=dict)
     calendar: CalendarConfig = field(default_factory=CalendarConfig)
@@ -116,7 +117,11 @@ def _build(root: Path, data: dict) -> Config:
     if not isinstance(tolerance, int) or isinstance(tolerance, bool) or tolerance < 0:
         raise ConfigError("custom_pace_tolerance must be a whole number of seconds")
 
-    return Config(root=root, timezone=tz, hr=hr, pace=pace, custom_pace_tolerance=tolerance,
+    check = data.get("check_for_updates", True)
+    if not isinstance(check, bool):
+        raise ConfigError("check_for_updates must be true or false")
+
+    return Config(root=root, timezone=tz, hr=hr, pace=pace, custom_pace_tolerance=tolerance, check_for_updates=check,
                   estimates=estimates, markers=markers, calendar=_calendar(data.get("calendar", {})))
 
 

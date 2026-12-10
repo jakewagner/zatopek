@@ -22,12 +22,35 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      # The same pinned, fingerprinted dependencies a release installs.
+      - run: python -m pip install --require-hashes --only-binary :all: -r requirements.lock
       - run: python -m pip install -e ".[dev,calendar]"
       - run: python -m pytest -q
+
+  # Builds the files a release is made of. The install jobs test these same files, and the
+  # release job publishes them.
+  build:
+    name: build the release files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build
+      - run: python -m build --wheel --outdir dist
+      - run: python .github/release_files.py dist
+      - run: cp install.sh install.ps1 dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
 
   # Runs the real install script the way a new user would, then talks to the installed server.
   install-unix:
     name: install.sh (${{ matrix.os }})
+    needs: build
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -38,30 +61,48 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Install the way an AI agent would, with no questions
-        run: ZATOPEK_HOME="$HOME/training" bash install.sh --yes
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Point the release files at this machine's copy of the package
+        run: python .github/release_files.py "$RUNNER_TEMP/release" --local
+      - name: Install the release the way an AI agent would, with only the script and no questions
+        run: |
+          mkdir "$RUNNER_TEMP/alone" && cp install.sh "$RUNNER_TEMP/alone/" && cd "$RUNNER_TEMP/alone"
+          ZATOPEK_SOURCE="$RUNNER_TEMP/release/requirements.txt" ZATOPEK_HOME="$HOME/training" bash install.sh --yes
+          ~/.zatopek/venv/bin/python -m pip check
       - name: Check the example plan
         run: ~/.local/bin/zatopek --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
       - name: Talk to the installed server
         run: ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
+      - name: A download that doesn't match its fingerprint is refused, and the working copy stays
+        run: |
+          sed -E 's/sha256:[0-9a-f]{8}/sha256:00000000/' "$RUNNER_TEMP/release/requirements.txt" > "$RUNNER_TEMP/tampered.txt"
+          if ZATOPEK_NO_SETUP=1 ZATOPEK_SOURCE="$RUNNER_TEMP/tampered.txt" bash "$RUNNER_TEMP/alone/install.sh"; then
+            echo "an install with the wrong fingerprints went through"; exit 1
+          fi
+          test ! -e ~/.zatopek/venv.old
+          ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
       - name: Update, then uninstall
         run: |
+          ZATOPEK_SOURCE="$RUNNER_TEMP/release/requirements.txt" ~/.zatopek/venv/bin/python tests/smoke_update.py "$HOME/training"
           ZATOPEK_SOURCE="$GITHUB_WORKSPACE" ~/.zatopek/venv/bin/python tests/smoke_update.py "$HOME/training"
           ~/.zatopek/venv/bin/python tests/smoke_installed.py ~/.zatopek/venv/bin/zatopek "$HOME/training"
           ~/.local/bin/zatopek uninstall --yes
           test ! -e ~/.zatopek
           test ! -L ~/.local/bin/zatopek
           test -f "$HOME/training/zatopek.toml"
-      - name: The README's way, with only the script downloaded
+      - name: From a checkout, with the pinned dependencies
         run: |
-          mkdir "$RUNNER_TEMP/alone" && cd "$RUNNER_TEMP/alone"
-          curl -fsSL https://raw.githubusercontent.com/jakewagner/zatopek/main/install.sh -o install.sh
-          ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/alone/prefix" bash install.sh
+          ZATOPEK_NO_SETUP=1 ZATOPEK_PREFIX="$RUNNER_TEMP/checkout" bash install.sh
+          "$RUNNER_TEMP/checkout/venv/bin/python" -m pip check
           test -f "$HOME/training/zatopek.toml"   # the earlier uninstall left the training folder alone
-          "$RUNNER_TEMP/alone/prefix/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
+          "$RUNNER_TEMP/checkout/venv/bin/zatopek" --home "$HOME/training" check "$HOME/training/plans/EXAMPLE_week.md"
 
   install-windows:
     name: install.ps1 (${{ matrix.shell }})
+    needs: build
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -75,10 +116,24 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Install the way an AI agent would, with no questions
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Point the release files at this machine's copy of the package
         run: |
+          python .github\release_files.py (Join-Path $env:RUNNER_TEMP 'release') --local
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install the release the way an AI agent would, with only the script and no questions
+        run: |
+          $alone = Join-Path $env:RUNNER_TEMP 'alone'
+          New-Item -ItemType Directory -Path $alone | Out-Null
+          Copy-Item install.ps1 $alone
+          $env:ZATOPEK_SOURCE = Join-Path $env:RUNNER_TEMP 'release\requirements.txt'
           $env:ZATOPEK_HOME = Join-Path $env:USERPROFILE 'training'
-          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1 --yes
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File (Join-Path $alone 'install.ps1') --yes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $env:LOCALAPPDATA 'zatopek\venv\Scripts\python.exe') -m pip check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: The zatopek command is on the user's PATH
         run: |
@@ -98,20 +153,20 @@ jobs:
           $venv = Join-Path $env:LOCALAPPDATA 'zatopek\venv\Scripts'
           & (Join-Path $venv 'python.exe') tests\smoke_installed.py (Join-Path $venv 'zatopek.exe') (Join-Path $env:USERPROFILE 'training')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: The README's way, with only the script downloaded
+      - name: A download that doesn't match its fingerprint is refused, and the working copy stays
         run: |
-          $alone = Join-Path $env:RUNNER_TEMP 'alone'
-          New-Item -ItemType Directory -Path $alone | Out-Null
-          Set-Location $alone
-          irm https://raw.githubusercontent.com/jakewagner/zatopek/main/install.ps1 -OutFile install.ps1
+          $folder = Join-Path $env:LOCALAPPDATA 'zatopek'
+          $tampered = Join-Path $env:RUNNER_TEMP 'tampered.txt'
+          (Get-Content (Join-Path $env:RUNNER_TEMP 'release\requirements.txt')) -replace 'sha256:[0-9a-f]{8}', 'sha256:00000000' | Set-Content $tampered
           $env:ZATOPEK_NO_SETUP = '1'
-          $env:ZATOPEK_PREFIX = Join-Path $alone 'prefix'
-          ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
+          $env:ZATOPEK_SOURCE = $tampered
+          ${{ matrix.shell }} -ExecutionPolicy Bypass -File (Join-Path $env:RUNNER_TEMP 'alone\install.ps1')
+          if ($LASTEXITCODE -eq 0) { throw 'an install with the wrong fingerprints went through' }
+          if (Test-Path (Join-Path $folder 'venv.old')) { throw 'the earlier copy was not put back' }
+          $venv = Join-Path $folder 'venv\Scripts'
+          & (Join-Path $venv 'python.exe') tests\smoke_installed.py (Join-Path $venv 'zatopek.exe') (Join-Path $env:USERPROFILE 'training')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $training = Join-Path $env:USERPROFILE 'training'
-          & (Join-Path $alone 'prefix\venv\Scripts\zatopek.exe') --home $training check (Join-Path $training 'plans\EXAMPLE_week.md')
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Running the installer again keeps the training folder
+      - name: Running the installer again, from a checkout, keeps the training folder
         run: |
           $training = Join-Path $env:USERPROFILE 'training'
           Add-Content -Path (Join-Path $training 'AGENTS.md') -Value '# my notes'
@@ -119,11 +174,17 @@ jobs:
           ${{ matrix.shell }} -ExecutionPolicy Bypass -File install.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Select-String -Path (Join-Path $training 'AGENTS.md') -Pattern '# my notes' -Quiet)) { throw 'training folder was changed' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'zatopek\venv.old')) { throw 'the earlier copy was left behind' }
+          & (Join-Path $env:LOCALAPPDATA 'zatopek\venv\Scripts\python.exe') -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Update, then uninstall
         run: |
           $folder = Join-Path $env:LOCALAPPDATA 'zatopek'
           $zatopek = Join-Path $folder 'bin\zatopek.cmd'
           $training = Join-Path $env:USERPROFILE 'training'
+          $env:ZATOPEK_SOURCE = Join-Path $env:RUNNER_TEMP 'release\requirements.txt'
+          & (Join-Path $folder 'venv\Scripts\python.exe') tests\smoke_update.py $training
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:ZATOPEK_SOURCE = $env:GITHUB_WORKSPACE
           & (Join-Path $folder 'venv\Scripts\python.exe') tests\smoke_update.py $training
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -138,3 +199,48 @@ jobs:
           $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
           if ($userPath -and ($userPath.Split(';') -contains (Join-Path $folder 'bin'))) { throw 'still on the user PATH' }
           if (-not (Test-Path (Join-Path $training 'zatopek.toml'))) { throw 'training folder was removed' }
+
+  # Publishes a release when main carries a version number that has no release yet, and only
+  # after every job above has passed. To release: raise __version__ in src/zatopek/__init__.py.
+  release:
+    name: release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, build, install-unix, install-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Is this version released already?
+        id: version
+        run: |
+          version="$(cat dist/version.txt)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "new=no" >> "$GITHUB_OUTPUT"
+            echo "Zatopek $version is already released. Nothing to publish."
+          else
+            echo "new=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish the release
+        if: steps.version.outputs.new == 'yes'
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Zatopek $version" --generate-notes
+      - name: Install the published release the way the README says
+        if: steps.version.outputs.new == 'yes'
+        run: |
+          mkdir "$RUNNER_TEMP/alone" && cd "$RUNNER_TEMP/alone"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 https://github.com/jakewagner/zatopek/releases/latest/download/install.sh -o install.sh
+          ZATOPEK_NO_SETUP=1 bash install.sh
+          test "$(~/.local/bin/zatopek --version)" = "zatopek ${{ steps.version.outputs.version }}"
+          ~/.zatopek/venv/bin/python -m pip check
