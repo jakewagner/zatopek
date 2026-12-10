@@ -125,6 +125,12 @@ def test_update_installs_the_newest_release_with_every_download_checked(release_
     assert "training folder was not touched" in said[-1]
 
 
+def test_update_checks_it_ended_up_on_the_version_it_went_for(release_copy):
+    run, said = Pip(), []  # this pip leaves 0.4.0 in place
+    assert maintain.update(out=said.append, run=run, env={}, fetch=Fetch("0.5.0")) == 1
+    assert "still 0.4.0 and not 0.5.0" in said[-1] and "install script" in said[-1]
+
+
 def test_update_does_nothing_when_this_is_the_newest_or_github_is_out_of_reach(release_copy):
     for answer, words in (("0.3.0", "is the newest version"), ("0.2.0", "is the newest version"), (None, "Couldn't reach GitHub")):
         run, said = Pip(), []
@@ -135,8 +141,8 @@ def test_update_does_nothing_when_this_is_the_newest_or_github_is_out_of_reach(r
 
 def test_update_can_be_pointed_at_one_release_or_somewhere_else(release_copy):
     run, never = Pip(), Fetch("9.9.9")
-    assert maintain.update(out=lambda line: None, run=run, env={maintain.VERSION_ENV: "v0.2.0"}, fetch=never) == 0
-    assert run.ran[0][-1] == maintain.requirements_url("0.2.0") and "/download/v0.2.0/" in run.ran[0][-1]  # going back works
+    assert maintain.update(out=lambda line: None, run=run, env={maintain.VERSION_ENV: "v0.4.0"}, fetch=never) == 0
+    assert run.ran[0][-1] == maintain.requirements_url("0.4.0") and "/download/v0.4.0/" in run.ran[0][-1]
 
     run = Pip()
     assert maintain.update(out=lambda line: None, run=run, env={maintain.SOURCE_ENV: "/built/requirements.txt"}, fetch=never) == 0

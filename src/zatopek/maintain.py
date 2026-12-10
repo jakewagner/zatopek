@@ -131,7 +131,7 @@ def update(*, out=print, run=subprocess.run, env=None, fetch=fetch_latest) -> in
         out("On Windows, update with the `zatopek` command the installer added, or with:")
         out(f"  {subprocess.list2cmdline([sys.executable, '-m', 'zatopek', 'update'])}")
         return 1
-    source = env.get(SOURCE_ENV)
+    source, wanted = env.get(SOURCE_ENV), ""
     pip = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
     if source and not source.lower().endswith(".txt"):
         # For development: a folder or archive. Zatopek itself is always replaced, then anything
@@ -173,6 +173,10 @@ def update(*, out=print, run=subprocess.run, env=None, fetch=fetch_latest) -> in
         pass
     shown = run([sys.executable, "-c", "import zatopek; print(zatopek.__version__)"], capture_output=True, text=True)
     after = (shown.stdout or "").strip() or "the newest version"
+    if wanted and parse(after) != parse(wanted):
+        out(f"The update ran, but Zatopek is still {after} and not {wanted}. Run the install script again: "
+            "it builds a fresh copy and keeps this one until the new one works.")
+        return 1
     out(f"Zatopek {after} is installed" + (f" (was {__version__})." if after != __version__ else "."))
     out("Start a new chat in your AI app to use it. Your training folder was not touched.")
     return 0
